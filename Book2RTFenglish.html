@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Samanyu's Farm to Feast Adventure! 🌟</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #dcfce7 100%);
+      min-height: 100vh;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .game-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 4px solid #38bdf8;
+      box-shadow: 0 12px 0 #0284c7, 0 20px 30px rgba(0,0,0,0.12);
+      border-radius: 28px;
+    }
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.25) !important;
+    }
+    .btn-3d:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.45s ease-in-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+      70% { box-shadow: 0 0 0 14px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .pulse-listen {
+      animation: pulseRing 1.5s infinite;
+    }
+    .option-locked {
+      pointer-events: none;
+      filter: grayscale(0.25);
+      opacity: 0.75;
+    }
+    .word-chip {
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-block;
+      padding: 4px 10px;
+      margin: 3px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+    }
+    .word-chip:hover {
+      background: #fef08a;
+      border-color: #eab308;
+    }
+    .word-chip.found {
+      background: #bbf7d0;
+      border-color: #16a34a;
+      color: #14532d;
+      font-weight: 800;
+      transform: scale(1.06);
+    }
+    .word-chip.wrong-flash {
+      background: #fecaca;
+      border-color: #ef4444;
+    }
+    .grid-cell {
+      width: 54px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #ffffff;
+      transition: all 0.15s;
+    }
+    .grid-cell:hover {
+      background: #e0f2fe;
+      transform: scale(1.05);
+    }
+    .grid-cell.selected {
+      background: #fde047;
+      border-color: #ca8a04;
+      transform: scale(1.08);
+    }
+    .grid-cell.solved {
+      background: #86efac;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6">
+
+  <!-- Top HUD Bar -->
+  <header id="hud" class="max-w-5xl mx-auto mb-4 hidden">
+    <div class="bg-white/95 border-3 border-sky-400 rounded-2xl px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="btn-home" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white font-bold px-3.5 py-2 rounded-xl shadow-[0_4px_0_#0369a1] flex items-center gap-1.5 text-sm sm:text-base">
+          🗺️ <span>Map</span>
+        </button>
+        <div class="flex items-center gap-2 bg-amber-100 border-2 border-amber-300 px-3 py-1 rounded-xl">
+          <span class="text-xl">👦🏽</span>
+          <span class="font-display font-bold text-amber-900 text-sm sm:text-base">Samanyu</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-yellow-100 border-2 border-yellow-400 px-3 py-1 rounded-xl">
+          <span class="text-lg">⭐</span>
+          <span id="hud-stars" class="font-display font-bold text-yellow-800">0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-speed" class="btn-3d bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-300 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm" title="Voice Speed">
+          🐢 Slow
+        </button>
+        <button id="btn-mute" class="btn-3d bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-emerald-300 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+          🔊 Sound ON
+        </button>
+        <button id="btn-unlock-all" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 font-bold px-2.5 py-1.5 rounded-xl text-xs" title="Parent Mode: Unlock all stages">
+          🔓 All Stages
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main id="app" class="max-w-5xl mx-auto"></main>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO & SMOOTH INDIAN-ENGLISH (en-IN) SPEECH ENGINE
+    // =========================================================================
+    const AudioEngine = {
+      ctx: null,
+      muted: false,
+      slowMode: true,
+      voices: [],
+      enInVoice: null,
+      speakingId: 0,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        this.loadVoices();
+        if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+      },
+
+      loadVoices() {
+        if (!window.speechSynthesis) return;
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length > 0) {
+          this.voices = list;
+          // Prioritize Indian English (en-IN) voices across Android, iOS, and Desktop
+          this.enInVoice =
+            this.voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-in') ||
+            this.voices.find(v => /india|rishi|veena|heera|ravi/i.test(v.name) && v.lang.toLowerCase().startsWith('en')) ||
+            this.voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-gb') ||
+            this.voices.find(v => v.lang.toLowerCase().startsWith('en')) ||
+            null;
+        }
+      },
+
+      playTone(freq, dur, type = 'sine', vol = 0.15, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+      },
+
+      sfxClick() { this.playTone(520, 0.08, 'triangle', 0.12); },
+      sfxCorrect() {
+        this.playTone(523.25, 0.12, 'triangle', 0.18, 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.18, 0.1);
+        this.playTone(783.99, 0.22, 'triangle', 0.2, 0.2);
+      },
+      sfxWrong() {
+        this.playTone(260, 0.18, 'sawtooth', 0.1, 0);
+        this.playTone(200, 0.28, 'sawtooth', 0.1, 0.15);
+      },
+      sfxWin() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.playTone(f, 0.25, 'triangle', 0.2, i * 0.12);
+        });
+      },
+
+      stopSpeech() {
+        this.speakingId++;
+        if (window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+      },
+
+      // Merge normal chunks into ONE continuous utterance so mobile TTS speaks smoothly without jerks
+      normalizeChunks(rawChunks) {
+        const list = typeof rawChunks === 'string' ? [{ text: rawChunks }] : rawChunks;
+        const merged = [];
+
+        list.forEach(item => {
+          let cleaned = item.text
+            .replace(/\/([a-zA-Z]{2})\//g, '$1')
+            .replace(/\//g, ', ')
+            .replace(/[—–•*_#]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          if (!cleaned) return;
+
+          if (item.prolong) {
+            merged.push({ text: cleaned, prolong: true });
+          } else if (merged.length > 0 && !merged[merged.length - 1].prolong) {
+            merged[merged.length - 1].text += ' ' + cleaned;
+          } else {
+            merged.push({ text: cleaned, prolong: false });
+          }
+        });
+
+        return merged;
+      },
+
+      speak(chunks, onDone) {
+        if (this.muted || !window.speechSynthesis) {
+          if (onDone) setTimeout(onDone, 300);
+          return;
+        }
+        this.loadVoices();
+        this.stopSpeech();
+        const myId = this.speakingId;
+        const list = this.normalizeChunks(chunks);
+        let idx = 0;
+
+        const next = () => {
+          if (myId !== this.speakingId) return;
+          if (idx >= list.length) {
+            if (onDone) onDone();
+            return;
+          }
+          const item = list[idx++];
+          const u = new SpeechSynthesisUtterance(item.text);
+
+          // Single continuous Indian-English voice (en-IN)
+          u.lang = 'en-IN';
+          if (this.enInVoice) {
+            u.voice = this.enInVoice;
+          }
+
+          if (item.prolong) {
+            u.rate = this.slowMode ? 0.58 : 0.72;
+            u.pitch = 1.08;
+          } else {
+            u.rate = this.slowMode ? 0.88 : 1.0;
+            u.pitch = 1.05;
+          }
+
+          u.onend = () => next();
+          u.onerror = () => next();
+          window.speechSynthesis.speak(u);
+        };
+
+        setTimeout(next, 50);
+      },
+
+      blendPhonetic(blend) {
+        const map = {
+          bl: "buh, luh, bl", cl: "kuh, luh, cl", sl: "sss, luh, sl",
+          fl: "fff, luh, fl", gl: "guh, luh, gl", pl: "puh, luh, pl",
+          br: "buh, ruh, br", cr: "kuh, ruh, cr", dr: "duh, ruh, dr",
+          fr: "fff, ruh, fr", gr: "guh, ruh, gr", tr: "tuh, ruh, tr"
+        };
+        return map[blend] || blend;
+      },
+
+      speakProlongedWord(word, prefix) {
+        if (prefix && word.toLowerCase().startsWith(prefix)) {
+          const rest = word.slice(prefix.length);
+          this.speak([
+            { text: `${this.blendPhonetic(prefix)}, ${prefix}, ${rest}, ${word}`, prolong: true }
+          ]);
+        } else {
+          this.speak([{ text: word, prolong: true }]);
+        }
+      },
+
+      speakRhymeWithProlong(lines, prefix) {
+        // Speak the entire rhyme smoothly in one continuous flow
+        const fullText = lines.join(' ');
+        this.speak([{ text: fullText, prolong: false }]);
+      }
+    };
+
+    // =========================================================================
+    // 2. CUSTOM SVG ILLUSTRATIONS
+    // =========================================================================
+    const SVG = {
+      avatar(name) {
+        const colors = {
+          Samanyu: { shirt: '#3b82f6', hair: '#1e293b', skin: '#f5cba7', badge: '🦁' },
+          Piku: { shirt: '#ec4899', hair: '#451a03', skin: '#fad7a0', badge: '🦋' },
+          Ridhan: { shirt: '#10b981', hair: '#0f172a', skin: '#f0b27a', badge: '🚀' },
+          Ajas: { shirt: '#f59e0b', hair: '#27272a', skin: '#f5cba7', badge: '🦖' }
+        }[name] || { shirt: '#6366f1', hair: '#1e293b', skin: '#f5cba7', badge: '⭐' };
+        return `
+          <div class="inline-flex flex-col items-center">
+            <svg width="68" height="68" viewBox="0 0 80 80" class="drop-shadow">
+              <circle cx="40" cy="40" r="38" fill="#ffffff" stroke="${colors.shirt}" stroke-width="4"/>
+              <path d="M16 70 Q40 52 64 70" fill="${colors.shirt}"/>
+              <circle cx="40" cy="36" r="18" fill="${colors.skin}"/>
+              <path d="M22 33 Q40 12 58 33 Q52 22 40 22 Q28 22 22 33Z" fill="${colors.hair}"/>
+              <circle cx="34" cy="36" r="2.5" fill="#1e293b"/>
+              <circle cx="46" cy="36" r="2.5" fill="#1e293b"/>
+              <path d="M34 44 Q40 49 46 44" stroke="#991b1b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="text-xs font-bold bg-white px-2 py-0.5 rounded-full border border-slate-300 -mt-2 shadow-sm">${colors.badge} ${name}</span>
+          </div>`;
+      },
+      log(thin) {
+        const h = thin ? 16 : 36;
+        const y = thin ? 32 : 22;
+        return `<svg width="110" height="80" viewBox="0 0 110 80"><rect x="12" y="${y}" width="75" height="${h}" rx="4" fill="#854d0e"/><ellipse cx="87" cy="${y + h/2}" rx="8" ry="${h/2}" fill="#fde047" stroke="#713f12" stroke-width="2"/><ellipse cx="87" cy="${y + h/2}" rx="3" ry="${h/4}" fill="#a16207"/></svg>`;
+      },
+      candle(thin) {
+        if (thin) return `<svg width="100" height="85" viewBox="0 0 100 85"><rect x="44" y="25" width="12" height="52" rx="3" fill="#f472b6"/><path d="M50 8 Q56 17 50 23 Q44 17 50 8Z" fill="#facc15" stroke="#ea580c" stroke-width="1.5"/></svg>`;
+        return `<svg width="100" height="85" viewBox="0 0 100 85"><rect x="26" y="34" width="48" height="44" rx="10" fill="#fbcfe8" stroke="#db2777" stroke-width="2"/><path d="M50 14 Q57 24 50 31 Q43 24 50 14Z" fill="#facc15" stroke="#ea580c" stroke-width="1.5"/></svg>`;
+      },
+      rulerGroup(len) {
+        const w = len === 'short' ? 75 : len === 'med' ? 125 : 185;
+        return `<svg width="200" height="36" viewBox="0 0 200 36"><rect x="6" y="4" width="${w}" height="26" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>${Array.from({length: Math.floor(w/14)}, (_,i)=>`<line x1="${14+i*14}" y1="4" x2="${14+i*14}" y2="14" stroke="#78350f" stroke-width="2"/>`).join('')}</svg>`;
+      },
+      snakeGroup(len) {
+        const path = len === 'short'
+          ? 'M10 20 Q30 6 50 20 T85 20'
+          : len === 'med'
+          ? 'M10 20 Q35 5 60 20 T110 20 T145 20'
+          : 'M10 20 Q35 5 60 20 T110 20 T160 20 T195 20';
+        return `<svg width="210" height="38" viewBox="0 0 210 38"><path d="${path}" stroke="#16a34a" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="${len==='short'?85:len==='med'?145:195}" cy="20" r="6" fill="#15803d"/></svg>`;
+      },
+      sunOutline(fill) { return `<svg width="96" height="96" viewBox="0 0 100 100"><circle cx="50" cy="50" r="26" fill="${fill}" stroke="#1e293b" stroke-width="3.5"/>${Array.from({length:12},(_,i)=>`<line x1="50" y1="12" x2="50" y2="20" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" transform="rotate(${i*30} 50 50)"/>`).join('')}</svg>`; },
+      whaleOutline(fill) { return `<svg width="110" height="84" viewBox="0 0 120 90"><path d="M18 52 Q20 22 55 24 Q85 25 94 50 L110 34 Q112 52 96 58 Q106 70 90 72 L76 62 Q45 72 20 58 Z" fill="${fill}" stroke="#1e293b" stroke-width="3.5"/><circle cx="36" cy="42" r="3" fill="#1e293b"/></svg>`; },
+      cherryOutline(fill) { return `<svg width="96" height="96" viewBox="0 0 100 100"><path d="M50 18 Q35 42 32 62" stroke="#15803d" stroke-width="3.5" fill="none"/><path d="M50 18 Q66 42 68 62" stroke="#15803d" stroke-width="3.5" fill="none"/><ellipse cx="62" cy="20" rx="12" ry="6" fill="#22c55e" stroke="#15803d" stroke-width="2"/><circle cx="32" cy="68" r="15" fill="${fill}" stroke="#1e293b" stroke-width="3.5"/><circle cx="68" cy="68" r="15" fill="${fill}" stroke="#1e293b" stroke-width="3.5"/></svg>`; }
+    };
+
+    // =========================================================================
+    // 3. GAME STATE & PERSISTENCE
+    // =========================================================================
+    const DEFAULT_STATE = {
+      unlockedStage: 1,
+      unlockAll: false,
+      starsByStage: {},
+      totalStars: 0
+    };
+
+    let gameState = { ...DEFAULT_STATE };
+    try {
+      const saved = localStorage.getItem('samanyu_rtf2_save');
+      if (saved) gameState = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('samanyu_rtf2_save', JSON.stringify(gameState));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. ALL 8 VIDEO-GAME STAGES (Pure Natural English for Indian Accent)
+    // =========================================================================
+    const STAGES = [
+      {
+        id: 1,
+        title: "L-Blends Island",
+        subtitle: "/bl/, /cl/, /sl/ Words",
+        icon: "🏝️",
+        color: "from-sky-400 to-blue-600",
+        friend: "Ajas",
+        introSpeech: "Welcome to Stage 1, L-Blends Island! Let us learn bl, cl, and sl words with Ajas.",
+        tasks: [
+          {
+            type: "rhyme_find",
+            title: "Find /bl/ words in the Rhyme!",
+            promptSpeech: "Samanyu, listen to the rhyme first, then tap all the words that start with B-L, bl.",
+            hintText: "Look for words starting with 'bl' like blue or blow!",
+            rhymeLines: [
+              "The blue ball will blow in the air,",
+              "the black block falls down with care.",
+              "Blow the ball, watch it go,",
+              "stack the blocks, row by row."
+            ],
+            targetPrefix: "bl"
+          },
+          {
+            type: "mcq_visual",
+            title: "Which picture starts with /bl/?",
+            promptSpeech: "Ajas asks: which of these pictures starts with the B-L, bl sound?",
+            hintSpeech: "Look carefully! Plum starts with pl. Which one starts with bl?",
+            options: [
+              { id: "plum", label: "Plum", icon: "🍑", correct: false },
+              { id: "blocks", label: "Blocks", icon: "🧱", correct: true },
+              { id: "sun", label: "Sun", icon: "☀️", correct: false }
+            ]
+          },
+          {
+            type: "match_pairs",
+            title: "Match /cl/ Words to Pictures!",
+            promptSpeech: "Tap a word on the left side first, then tap its matching picture on the right side.",
+            pairs: [
+              { id: "clap", left: "clap", rightIcon: "👏", rightLabel: "Clapping" },
+              { id: "clown", left: "clown", rightIcon: "🤡", rightLabel: "Clown" },
+              { id: "clock", left: "clock", rightIcon: "⏰", rightLabel: "Clock" },
+              { id: "clean", left: "clean", rightIcon: "🧹", rightLabel: "Clean" }
+            ]
+          },
+          {
+            type: "match_pairs",
+            title: "Match /sl/ Words to Pictures!",
+            promptSpeech: "Now match the sl words on the left with their pictures on the right, Samanyu.",
+            pairs: [
+              { id: "slow", left: "slow", rightIcon: "🐢", rightLabel: "Slow Turtle" },
+              { id: "slide", left: "slide", rightIcon: "🛝", rightLabel: "Slide" },
+              { id: "sled", left: "sled", rightIcon: "🛷", rightLabel: "Sled" },
+              { id: "sleep", left: "sleep", rightIcon: "😴", rightLabel: "Sleep" }
+            ]
+          },
+          {
+            type: "mcq_blend",
+            title: "Pick the Beginning Blend!",
+            promptSpeech: "Look at this picture, Slippers! Which blend does it start with?",
+            hintSpeech: "Say it slowly: s-l-ippers! Which blend sound do you hear?",
+            picture: "🩴",
+            wordMask: "__ippers",
+            options: [
+              { id: "bl", label: "bl", correct: false },
+              { id: "cl", label: "cl", correct: false },
+              { id: "sl", label: "sl", correct: true }
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Blends Forest & Word Search",
+        subtitle: "/fl/, /gl/, /pl/ & Crossword",
+        icon: "🌲",
+        color: "from-emerald-400 to-green-600",
+        friend: "Piku",
+        introSpeech: "Well done Samanyu! In Stage 2, let us explore fl, gl, pl words and a Word Search puzzle with Piku.",
+        tasks: [
+          {
+            type: "rhyme_find",
+            title: "Find /fl/ words in the Rhyme!",
+            promptSpeech: "Listen carefully to the rhyme and tap all the words starting with F-L, fl.",
+            hintText: "Look for words starting with 'fl' like flag, flower, fly!",
+            rhymeLines: [
+              "I see a flag, it waves so high,",
+              "a flower grows as bees fly by.",
+              "I play my flute, soft and sweet,",
+              "in my flat on a quiet street."
+            ],
+            targetPrefix: "fl"
+          },
+          {
+            type: "rhyme_find",
+            title: "Find /gl/ words in the Rhyme!",
+            promptSpeech: "Now find and tap all the words that start with G-L, gl.",
+            hintText: "Look for words starting with 'gl' like glove, glide, globe, glow!",
+            rhymeLines: [
+              "I put on my glove, then go for a ride,",
+              "Down the slide, I glide and glide.",
+              "I look at the globe, so big and round,",
+              "Stars glow above without a sound."
+            ],
+            targetPrefix: "gl"
+          },
+          {
+            type: "spinner_game",
+            title: "Blend Spinner Game!",
+            promptSpeech: "Tap the Spin button, listen to the blend, and then tap the matching picture.",
+            rounds: [
+              { blend: "fl", options: [{ id: "flag", label: "Flag", icon: "🚩", ok: true }, { id: "cat", label: "Cat", icon: "🐱", ok: false }] },
+              { blend: "gl", options: [{ id: "clown", label: "Clown", icon: "🤡", ok: false }, { id: "glass", label: "Glass", icon: "🥛", ok: true }] },
+              { blend: "pl", options: [{ id: "plant", label: "Plant", icon: "🪴", ok: true }, { id: "blocks", label: "Blocks", icon: "🧱", ok: false }] }
+            ]
+          },
+          {
+            type: "sentence_blend",
+            title: "Click the Blend Word in Each Sentence!",
+            promptSpeech: "Listen to each sentence and tap the bl, cl, or pl blend word inside it.",
+            sentences: [
+              { text: "I like to blow bubbles.", target: "blow" },
+              { text: "I made a toy out of clay.", target: "clay" },
+              { text: "I saw a cloud in the sky.", target: "cloud" },
+              { text: "We played in the park.", target: "played" },
+              { text: "I love rose plant.", target: "plant" }
+            ]
+          },
+          {
+            type: "word_search",
+            title: "Crossword Word Search!",
+            promptSpeech: "Play Word Search with Piku! Tap the first letter and then the last letter of any hidden word.",
+            grid: [
+              ['d','a','b','l','o','w'],
+              ['c','p','l','u','m','n'],
+              ['l','l','o','c','p','k'],
+              ['o','u','c','l','u','b'],
+              ['u','m','k','i','w','c'],
+              ['d','l','o','p','a','n']
+            ],
+            words: [
+              { word: "blow", icon: "🎈", cells: [[0,2],[0,3],[0,4],[0,5]] },
+              { word: "plum", icon: "🍑", cells: [[1,1],[2,1],[3,1],[4,1]] },
+              { word: "cloud", icon: "☁️", cells: [[1,0],[2,0],[3,0],[4,0],[5,0]] },
+              { word: "block", icon: "🧱", cells: [[0,2],[1,2],[2,2],[3,2],[4,2]] },
+              { word: "club", icon: "🏌️", cells: [[3,2],[3,3],[3,4],[3,5]] },
+              { word: "clip", icon: "📎", cells: [[2,3],[3,3],[4,3],[5,3]] }
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "R-Blends Mountain",
+        subtitle: "/br/, /cr/, /dr/ Words",
+        icon: "🏔️",
+        color: "from-orange-400 to-red-500",
+        friend: "Ridhan",
+        introSpeech: "Superb Samanyu! In Stage 3, let us climb R-Blends Mountain with Ridhan and learn br, cr, and dr words.",
+        tasks: [
+          {
+            type: "rhyme_find",
+            title: "Find /br/ words in the Rhyme!",
+            promptSpeech: "Listen to the rhyme and tap all the words starting with B-R, br.",
+            hintText: "Look for brick, brush, bread, bristly, broom!",
+            rhymeLines: [
+              "I built a house with one red brick,",
+              "then grabbed my brush to paint it quick.",
+              "I ate some bread and cleaned my room,",
+              "with a big and bristly yellow broom!"
+            ],
+            targetPrefix: "br"
+          },
+          {
+            type: "rhyme_find",
+            title: "Find /cr/ words in the Rhyme!",
+            promptSpeech: "Now tap all the words that start with C-R, cr.",
+            hintText: "Look for crab, crib, crop, cry, crawled!",
+            rhymeLines: [
+              "A little crab slept in his crib,",
+              "he saw a crop of shells near the sky.",
+              "He gave a small cry and started to grin,",
+              "then the happy crab crawled right in!"
+            ],
+            targetPrefix: "cr"
+          },
+          {
+            type: "rhyme_find",
+            title: "Find /dr/ words in the Rhyme!",
+            promptSpeech: "Now tap all the words that start with D-R, dr.",
+            hintText: "Look for dress, drum, drop, dry!",
+            rhymeLines: [
+              "I wore my dress and played the drum,",
+              "a drop of juice fell, it was fun.",
+              "I wiped it dry with a gentle hum,",
+              "then danced around and played the drum."
+            ],
+            targetPrefix: "dr"
+          },
+          {
+            type: "mcq_blend",
+            title: "Pick the Blend for Dragon!",
+            promptSpeech: "Ridhan spotted a Dragon! Which blend does Dragon start with?",
+            hintSpeech: "Listen closely: d-r-agon! Tap dr.",
+            picture: "🐉",
+            wordMask: "__agon",
+            options: [
+              { id: "br", label: "br", correct: false },
+              { id: "cr", label: "cr", correct: false },
+              { id: "dr", label: "dr", correct: true }
+            ]
+          },
+          {
+            type: "mcq_blend",
+            title: "Pick the Blend for Crayon!",
+            promptSpeech: "This is a Crayon! Choose its beginning blend.",
+            hintSpeech: "Listen closely: c-r-ayon! Tap cr.",
+            picture: "🖍️",
+            wordMask: "__ayon",
+            options: [
+              { id: "cr", label: "cr", correct: true },
+              { id: "dr", label: "dr", correct: false },
+              { id: "br", label: "br", correct: false }
+            ]
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "Super R-Blends Valley",
+        subtitle: "/fr/, /gr/, /tr/ Words",
+        icon: "🚂",
+        color: "from-violet-400 to-purple-600",
+        friend: "Ajas",
+        introSpeech: "Let us go Samanyu! Complete the fr, gr, and tr blends challenge in Stage 4 with Ajas.",
+        tasks: [
+          {
+            type: "rhyme_find",
+            title: "Find /fr/ words in the Rhyme!",
+            promptSpeech: "Tap all the words starting with F-R, fr in this rhyme.",
+            hintText: "Look for frog, from, fruit, fries, friends!",
+            rhymeLines: [
+              "A frog jumps out from the pond,",
+              "we eat some fruit and fries beyond.",
+              "We laugh and play, it is such a treat,",
+              "a happy day with friends so sweet!"
+            ],
+            targetPrefix: "fr"
+          },
+          {
+            type: "rhyme_find",
+            title: "Find /gr/ words in the Rhyme!",
+            promptSpeech: "Now find and tap all the words starting with G-R, gr.",
+            hintText: "Look for grapes, grow, green, grass, granny, grip, grey!",
+            rhymeLines: [
+              "Grapes grow on green soft grass,",
+              "hold your granny hand with a gentle grip as you pass.",
+              "The clouds turn grey, the air feels clean,",
+              "we laugh and play where all is green!"
+            ],
+            targetPrefix: "gr"
+          },
+          {
+            type: "rhyme_find",
+            title: "Find /tr/ words in the Rhyme!",
+            promptSpeech: "Now tap all the words starting with T-R, tr.",
+            hintText: "Look for train, truck, tree, trunk, trip!",
+            rhymeLines: [
+              "Train and truck go down the street,",
+              "tree and trunk give shade so sweet.",
+              "We take a trip and clap with cheer,",
+              "we smile and laugh when friends are near!"
+            ],
+            targetPrefix: "tr"
+          },
+          {
+            type: "match_pairs",
+            title: "Match the Blend to the Picture!",
+            promptSpeech: "Match each blend on the left with its picture on the right, Samanyu.",
+            pairs: [
+              { id: "fr", left: "fr", rightIcon: "🐸", rightLabel: "Frog" },
+              { id: "gr", left: "gr", rightIcon: "🍇", rightLabel: "Grapes" },
+              { id: "tr", left: "tr", rightIcon: "🌳", rightLabel: "Tree" },
+              { id: "dr", left: "dr", rightIcon: "💧", rightLabel: "Drops" },
+              { id: "pl", left: "pl", rightIcon: "🍑", rightLabel: "Plum" }
+            ]
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: "Comparison Castle",
+        subtitle: "Thick/Thin, Long/Short, More/Less",
+        icon: "🏰",
+        color: "from-pink-400 to-rose-600",
+        friend: "Piku",
+        introSpeech: "Welcome to Comparison Castle! Play Thick and Thin, Long and Short, and More and Less with Piku.",
+        tasks: [
+          {
+            type: "mcq_svg",
+            title: "Which Log is THIN?",
+            promptSpeech: "Samanyu, look at both wooden logs. Which one is THIN? Tap on it.",
+            hintSpeech: "One log is thick and wide, the other is thin and narrow. Tap the thin log.",
+            options: [
+              { id: "thin", label: "Thin Log", svg: () => SVG.log(true), correct: true },
+              { id: "thick", label: "Thick Log", svg: () => SVG.log(false), correct: false }
+            ]
+          },
+          {
+            type: "mcq_svg",
+            title: "Which Candle is THIN?",
+            promptSpeech: "Which of these two candles is THIN?",
+            hintSpeech: "Look at the tall slim pink candle.",
+            options: [
+              { id: "thick", label: "Jar Candle", svg: () => SVG.candle(false), correct: false },
+              { id: "thin", label: "Thin Candle", svg: () => SVG.candle(true), correct: true }
+            ]
+          },
+          {
+            type: "mcq_svg",
+            title: "Which Ruler is the LONGEST?",
+            promptSpeech: "Look at all three rulers. Which one is the LONGEST?",
+            hintSpeech: "The ruler that stretches the farthest is the longest.",
+            options: [
+              { id: "med", label: "Medium Ruler", svg: () => SVG.rulerGroup('med'), correct: false },
+              { id: "long", label: "Longest Ruler", svg: () => SVG.rulerGroup('long'), correct: true },
+              { id: "short", label: "Shortest Ruler", svg: () => SVG.rulerGroup('short'), correct: false }
+            ]
+          },
+          {
+            type: "mcq_svg",
+            title: "Which Snake is the SHORTEST?",
+            promptSpeech: "Look at all three snakes. Which one is the SHORTEST?",
+            hintSpeech: "Find the snake with the smallest length.",
+            options: [
+              { id: "short", label: "Shortest Snake", svg: () => SVG.snakeGroup('short'), correct: true },
+              { id: "med", label: "Medium Snake", svg: () => SVG.snakeGroup('med'), correct: false },
+              { id: "long", label: "Longest Snake", svg: () => SVG.snakeGroup('long'), correct: false }
+            ]
+          },
+          {
+            type: "mcq_visual",
+            title: "Which group has LESS?",
+            promptSpeech: "Count carefully, Samanyu! Which box has LESS pears?",
+            hintSpeech: "There are 5 pears on the left and only 2 pears on the right. Which is less?",
+            options: [
+              { id: "five", label: "5 Pears", icon: "🍐🍐🍐🍐🍐", correct: false },
+              { id: "two", label: "2 Pears", icon: "🍐🍐", correct: true }
+            ]
+          },
+          {
+            type: "mcq_visual",
+            title: "Which group has LESS Mangoes?",
+            promptSpeech: "Count the mangoes and tap the box that has LESS mangoes.",
+            hintSpeech: "Is 3 smaller than 6? Yes, 3 mangoes is less.",
+            options: [
+              { id: "three", label: "3 Mangoes", icon: "🥭🥭🥭", correct: true },
+              { id: "six", label: "6 Mangoes", icon: "🥭🥭🥭🥭🥭🥭", correct: false }
+            ]
+          },
+          {
+            type: "one_and_many",
+            title: "One and Many Apples!",
+            promptSpeech: "The first basket has ONE apple. Tap the button to fill the second basket with MANY apples!"
+          }
+        ]
+      },
+      {
+        id: 6,
+        title: "Hot, Cold & Colour Park",
+        subtitle: "Hot/Cold, In/Out, Primary Colours",
+        icon: "🎨",
+        color: "from-amber-400 to-orange-500",
+        friend: "Ridhan",
+        introSpeech: "Welcome to Stage 6! Have fun sorting Hot and Cold, In and Out, and Primary Colours with Ridhan.",
+        tasks: [
+          {
+            type: "sort_buckets",
+            title: "Sort HOT and COLD Things!",
+            promptSpeech: "Look at each item and tap whether it belongs in the HOT box or the COLD box.",
+            buckets: [
+              { id: "hot", label: "HOT 🔥", color: "bg-red-100 border-red-400 text-red-800" },
+              { id: "cold", label: "COLD ❄️", color: "bg-sky-100 border-sky-400 text-sky-800" }
+            ],
+            items: [
+              { id: "sun", label: "Sun", icon: "☀️", bucket: "hot" },
+              { id: "ice", label: "Ice Cubes", icon: "🧊", bucket: "cold" },
+              { id: "tea", label: "Hot Tea", icon: "☕", bucket: "hot" },
+              { id: "icecream", label: "Ice Cream", icon: "🍦", bucket: "cold" },
+              { id: "fire", label: "Campfire", icon: "🔥", bucket: "hot" },
+              { id: "snowman", label: "Snowman", icon: "⛄", bucket: "cold" }
+            ]
+          },
+          {
+            type: "in_and_out",
+            title: "In and Out Colouring!",
+            promptSpeech: "Colour the items INSIDE the square with Blue, and the items OUTSIDE the square with Orange."
+          },
+          {
+            type: "primary_colours",
+            title: "Primary Colours Painting!",
+            promptSpeech: "Pick a brush colour and paint each picture: Yellow for the Sun, Blue for the Whale, and Red for the Cherry."
+          }
+        ]
+      },
+      {
+        id: 7,
+        title: "Fruit & Kitchen Lab",
+        subtitle: "Whole & Part, Kitchen Tools",
+        icon: "🍉",
+        color: "from-teal-400 to-cyan-600",
+        friend: "Ajas",
+        introSpeech: "Welcome to Stage 7! Match whole fruits to their cut slices and kitchen tools to their uses with Ajas.",
+        tasks: [
+          {
+            type: "match_pairs",
+            title: "Match Whole Fruit to its Cut Part!",
+            promptSpeech: "Match each whole fruit on the left with its cut slice on the right, Samanyu.",
+            pairs: [
+              { id: "watermelon", left: "🍉 Whole Watermelon", rightIcon: "🍉", rightLabel: "Red Slice" },
+              { id: "kiwi", left: "🥝 Brown Kiwi", rightIcon: "🟢", rightLabel: "Green Seeds Slice" },
+              { id: "pineapple", left: "🍍 Pineapple", rightIcon: "🟨", rightLabel: "Yellow Triangle" },
+              { id: "orange", left: "🍊 Orange", rightIcon: "🍊", rightLabel: "Juicy Wedge" }
+            ]
+          },
+          {
+            type: "match_pairs",
+            title: "Match Kitchen Tools with Uses!",
+            promptSpeech: "Match each kitchen tool on the left with how we use it on the right.",
+            pairs: [
+              { id: "grater", left: "🧀 Grater", rightIcon: "🥒", rightLabel: "Grating Cucumber" },
+              { id: "whisk", left: "🥣 Whisk", rightIcon: "🥚", rightLabel: "Whisking Egg" },
+              { id: "peeler", left: "🔪 Peeler", rightIcon: "🥕", rightLabel: "Peeling Carrot" },
+              { id: "knife", left: "🔪 Knife", rightIcon: "🧅", rightLabel: "Chopping Onion" },
+              { id: "bowl", left: "🥣 Bowl", rightIcon: "🥗", rightLabel: "Holding Salad" }
+            ]
+          }
+        ]
+      },
+      {
+        id: 8,
+        title: "Farm to Feast Finale!",
+        subtitle: "Sequencing, Food Pyramid, Corn Chaat",
+        icon: "🌽",
+        color: "from-yellow-400 to-amber-600",
+        friend: "Piku, Ridhan & Ajas",
+        introSpeech: "Grand Finale Stage 8! Piku, Ridhan, and Ajas are all here. Let us complete Farm to Feast and make Corn Chaat!",
+        tasks: [
+          {
+            type: "sequence_order",
+            title: "Life Cycle of a Plant (1 to 4)",
+            promptSpeech: "How does a plant grow? Tap the steps in the right order from Step 1 to Step 4.",
+            steps: [
+              { step: 1, label: "Seed sprouts tiny root", icon: "🫘" },
+              { step: 2, label: "Small green shoot pops up", icon: "🌱" },
+              { step: 3, label: "Young plant with 2 leaves", icon: "🌿" },
+              { step: 4, label: "Big leafy plant grows", icon: "🪴" }
+            ]
+          },
+          {
+            type: "sequence_order",
+            title: "Fruits & Veggies: Market to Table (1 to 4)",
+            promptSpeech: "What do we do before eating fruits and vegetables? Tap from Step 1 to Step 4 in order.",
+            steps: [
+              { step: 1, label: "Buy fresh veggies at market", icon: "🏪" },
+              { step: 2, label: "Wash hands & veggies clean", icon: "🧼" },
+              { step: 3, label: "Peel & cut on board", icon: "🥕" },
+              { step: 4, label: "Eat healthy meal at table", icon: "🍽️" }
+            ]
+          },
+          {
+            type: "sequence_order",
+            title: "Farm to Table Story (1 to 6)",
+            promptSpeech: "How does food travel from the farm to our table? Tap the story cards from 1 to 6 in order.",
+            steps: [
+              { step: 1, label: "1. Farmer plants seeds", icon: "👨‍🌾" },
+              { step: 2, label: "2. Watering in sunlight", icon: "🚿" },
+              { step: 3, label: "3. Harvesting ripe veggies", icon: "🧺" },
+              { step: 4, label: "4. Truck carries to city", icon: "🚚" },
+              { step: 5, label: "5. Selling at market", icon: "🛒" },
+              { step: 6, label: "6. Family eats together!", icon: "👨‍👩‍👦" }
+            ]
+          },
+          {
+            type: "sort_buckets",
+            title: "Healthy Food vs Treat Food",
+            promptSpeech: "Sort each food item into Healthy Food for every day, or Treat Food for once in a while.",
+            buckets: [
+              { id: "healthy", label: "Healthy Food 🥦🥛", color: "bg-emerald-100 border-emerald-500 text-emerald-900" },
+              { id: "treat", label: "Treat Food 🍩🍟", color: "bg-pink-100 border-pink-400 text-pink-900" }
+            ],
+            items: [
+              { id: "milk", label: "Milk", icon: "🥛", bucket: "healthy" },
+              { id: "apple", label: "Apple", icon: "🍎", bucket: "healthy" },
+              { id: "donut", label: "Donut", icon: "🍩", bucket: "treat" },
+              { id: "broccoli", label: "Broccoli", icon: "🥦", bucket: "healthy" },
+              { id: "fries", label: "Chips/Fries", icon: "🍟", bucket: "treat" },
+              { id: "cake", label: "Cake", icon: "🍰", bucket: "treat" }
+            ]
+          },
+          {
+            type: "corn_chaat",
+            title: "Fireless Cooking: Make Corn Chaat!",
+            promptSpeech: "Yummy time! Ridhan and Piku are hungry. Tap all the ingredients to add them to the bowl and make Corn Chaat!"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 5. ANTI-HIT-AND-TRIAL & STAGE RUNNER
+    // =========================================================================
+    const appEl = document.getElementById('app');
+    const hudEl = document.getElementById('hud');
+    const hudStarsEl = document.getElementById('hud-stars');
+
+    let currentView = 'welcome';
+    let currentStage = null;
+    let currentTaskIdx = 0;
+    let stageScore = 0;
+    let stageMaxScore = 0;
+    let taskAttempts = 0;
+    let isLocked = false;
+    let lockTimer = null;
+
+    function updateHUD() {
+      hudStarsEl.textContent = gameState.totalStars;
+      document.getElementById('btn-mute').textContent = AudioEngine.muted ? '🔇 Muted' : '🔊 Sound ON';
+      document.getElementById('btn-speed').textContent = AudioEngine.slowMode ? '🐢 Slow' : '🐇 Normal';
+      document.getElementById('btn-unlock-all').textContent = gameState.unlockAll ? '🔓 All Open' : '🔒 Guided';
+    }
+
+    document.getElementById('btn-home').addEventListener('click', () => {
+      AudioEngine.sfxClick();
+      AudioEngine.stopSpeech();
+      renderMap();
+    });
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      AudioEngine.muted = !AudioEngine.muted;
+      if (AudioEngine.muted) AudioEngine.stopSpeech();
+      updateHUD();
+    });
+    document.getElementById('btn-speed').addEventListener('click', () => {
+      AudioEngine.slowMode = !AudioEngine.slowMode;
+      AudioEngine.sfxClick();
+      updateHUD();
+    });
+    document.getElementById('btn-unlock-all').addEventListener('click', () => {
+      gameState.unlockAll = !gameState.unlockAll;
+      saveState();
+      AudioEngine.sfxClick();
+      updateHUD();
+      if (currentView === 'map') renderMap();
+    });
+
+    function applyThinkingLock(ms, message, isWrong = false) {
+      isLocked = true;
+      if (lockTimer) clearTimeout(lockTimer);
+      const feedback = document.getElementById('feedback-banner');
+      if (feedback) {
+        feedback.className = `mt-3 p-3 rounded-2xl text-center font-bold text-base sm:text-lg animate-pop ${
+          isWrong ? 'bg-rose-100 border-2 border-rose-400 text-rose-800' : 'bg-amber-100 border-2 border-amber-400 text-amber-900'
+        }`;
+        feedback.innerHTML = message;
+        feedback.classList.remove('hidden');
+      }
+      document.querySelectorAll('.think-guard').forEach(el => el.classList.add('option-locked'));
+      lockTimer = setTimeout(() => {
+        isLocked = false;
+        document.querySelectorAll('.think-guard').forEach(el => el.classList.remove('option-locked'));
+      }, ms);
+    }
+
+    function showSuccessBanner(msg, onNext) {
+      isLocked = true;
+      AudioEngine.sfxCorrect();
+      const feedback = document.getElementById('feedback-banner');
+      if (feedback) {
+        feedback.className = 'mt-4 p-4 rounded-2xl text-center font-bold text-lg bg-emerald-100 border-3 border-emerald-500 text-emerald-900 animate-pop';
+        feedback.innerHTML = `<div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <span>🎉 ${msg}</span>
+          <button id="btn-next-task" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2.5 rounded-xl shadow-[0_4px_0_#15803d] text-base">Next ➡️</button>
+        </div>`;
+        feedback.classList.remove('hidden');
+        document.getElementById('btn-next-task').addEventListener('click', () => {
+          AudioEngine.sfxClick();
+          onNext();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. SCREENS: WELCOME & STAGE MAP
+    // =========================================================================
+    function renderWelcome() {
+      currentView = 'welcome';
+      hudEl.classList.add('hidden');
+      appEl.innerHTML = `
+        <div class="game-card p-6 sm:p-10 text-center max-w-3xl mx-auto mt-4 animate-pop">
+          <div class="flex justify-center gap-4 mb-4">
+            ${SVG.avatar('Samanyu')}
+            ${SVG.avatar('Piku')}
+            ${SVG.avatar('Ridhan')}
+            ${SVG.avatar('Ajas')}
+          </div>
+          <span class="inline-block bg-amber-200 text-amber-900 font-bold px-4 py-1 rounded-full text-sm mb-3">Ready to Fly 1 • Theme 2</span>
+          <h1 class="text-3xl sm:text-5xl font-bold text-sky-700 mb-3">Samanyu's Farm to Feast Adventure! 🌟</h1>
+          <p class="text-slate-700 text-lg sm:text-xl mb-6 font-semibold">
+            Hi Samanyu! Your friends <b>Piku</b>, <b>Ridhan</b>, and <b>Ajas</b> are waiting for you! <br/>
+            Tap <b>PLAY GAME</b> to start the audio and unlock your adventure stages!
+          </p>
+          <button id="btn-start-game" class="btn-3d bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-display text-2xl sm:text-3xl px-10 py-4 rounded-2xl shadow-[0_6px_0_#047857] animate-float">
+            🎮 PLAY GAME!
+          </button>
+        </div>
+      `;
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        AudioEngine.init();
+        AudioEngine.sfxWin();
+        AudioEngine.speak("Hello Samanyu! Let us play together with Piku, Ridhan, and Ajas. Choose your stage to begin!");
+        renderMap();
+      });
+    }
+
+    function renderMap() {
+      currentView = 'map';
+      hudEl.classList.remove('hidden');
+      updateHUD();
+
+      const cards = STAGES.map(st => {
+        const unlocked = gameState.unlockAll || st.id <= gameState.unlockedStage;
+        const stars = gameState.starsByStage[st.id] || 0;
+        const starIcons = [1, 2, 3].map(n => `<span class="${n <= stars ? 'text-yellow-300 drop-shadow' : 'text-white/35'}">★</span>`).join('');
+        return `
+          <button data-stage="${st.id}" ${!unlocked ? 'disabled' : ''} class="stage-btn btn-3d text-left rounded-3xl p-5 bg-gradient-to-br ${st.color} text-white shadow-[0_7px_0_rgba(0,0,0,0.22)] relative overflow-hidden ${!unlocked ? 'opacity-55 grayscale' : 'hover:scale-[1.02]'}">
+            <div class="flex justify-between items-start mb-2">
+              <span class="bg-white/25 backdrop-blur px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide">Stage ${st.id}</span>
+              <span class="text-2xl tracking-widest">${unlocked ? starIcons : '🔒'}</span>
+            </div>
+            <div class="text-4xl mb-2">${st.icon}</div>
+            <h3 class="font-display text-xl font-bold leading-tight">${st.title}</h3>
+            <p class="text-white/90 text-sm font-semibold mt-1">${st.subtitle}</p>
+            <div class="mt-3 text-xs bg-black/15 inline-block px-2.5 py-1 rounded-full">Buddy: ${st.friend}</div>
+          </button>
+        `;
+      }).join('');
+
+      appEl.innerHTML = `
+        <div class="game-card p-5 sm:p-7 animate-pop">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-sky-800">🗺️ Adventure Map — Choose a Stage!</h2>
+              <p class="text-slate-600 font-semibold">Complete each stage to win 3 Stars ⭐⭐⭐!</p>
+            </div>
+            <button id="btn-map-speak" class="btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-4 py-2 rounded-xl shadow-[0_4px_0_#b45309]">
+              🔊 Listen
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${cards}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-map-speak').addEventListener('click', () => {
+        AudioEngine.speak("Samanyu, tap on any open stage to start playing!");
+      });
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-stage'));
+          startStage(id);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. STAGE EXECUTION & TASK RENDERERS
+    // =========================================================================
+    function startStage(stageId) {
+      currentStage = STAGES.find(s => s.id === stageId);
+      currentTaskIdx = 0;
+      stageScore = 0;
+      stageMaxScore = currentStage.tasks.length * 3;
+      AudioEngine.sfxClick();
+      AudioEngine.speak(currentStage.introSpeech, () => {
+        if (currentView === 'play' && currentTaskIdx === 0) {
+          AudioEngine.speak(currentStage.tasks[0].promptSpeech);
+        }
+      });
+      renderTask(false);
+    }
+
+    function nextTask() {
+      currentTaskIdx++;
+      if (currentTaskIdx >= currentStage.tasks.length) {
+        renderStageComplete();
+      } else {
+        renderTask(true);
+      }
+    }
+
+    function renderTask(autoSpeak = true) {
+      currentView = 'play';
+      const task = currentStage.tasks[currentTaskIdx];
+      taskAttempts = 0;
+      isLocked = false;
+      const pct = Math.round(((currentTaskIdx) / currentStage.tasks.length) * 100);
+
+      appEl.innerHTML = `
+        <div class="game-card p-5 sm:p-7 animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-slate-100">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl">${currentStage.icon}</span>
+              <div>
+                <div class="text-xs font-extrabold text-sky-600 uppercase">Stage ${currentStage.id} • Task ${currentTaskIdx + 1} of ${currentStage.tasks.length}</div>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-800">${task.title}</h2>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-replay-prompt" class="btn-3d pulse-listen bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-4 py-2 rounded-xl shadow-[0_4px_0_#b45309] flex items-center gap-1.5">
+                🔊 <span>Read Again</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-5">
+            <div class="bg-gradient-to-r from-emerald-400 to-sky-500 h-full transition-all duration-300" style="width: ${pct}%"></div>
+          </div>
+
+          <div id="task-body"></div>
+          <div id="feedback-banner" class="hidden"></div>
+        </div>
+      `;
+
+      document.getElementById('btn-replay-prompt').addEventListener('click', () => {
+        AudioEngine.speak(task.promptSpeech);
+      });
+
+      if (autoSpeak) {
+        AudioEngine.speak(task.promptSpeech);
+      }
+
+      applyThinkingLock(1200, "👂 Listen carefully first, Samanyu, then tap your answer!", false);
+      setTimeout(() => {
+        const fb = document.getElementById('feedback-banner');
+        if (fb && !fb.textContent.includes('🎉') && taskAttempts === 0) fb.classList.add('hidden');
+      }, 1400);
+
+      const body = document.getElementById('task-body');
+      switch (task.type) {
+        case 'rhyme_find': renderRhymeFind(body, task); break;
+        case 'mcq_visual': renderMcqVisual(body, task); break;
+        case 'mcq_blend': renderMcqBlend(body, task); break;
+        case 'mcq_svg': renderMcqSvg(body, task); break;
+        case 'match_pairs': renderMatchPairs(body, task); break;
+        case 'spinner_game': renderSpinnerGame(body, task); break;
+        case 'sentence_blend': renderSentenceBlend(body, task); break;
+        case 'word_search': renderWordSearch(body, task); break;
+        case 'one_and_many': renderOneAndMany(body); break;
+        case 'sort_buckets': renderSortBuckets(body, task); break;
+        case 'in_and_out': renderInAndOut(body); break;
+        case 'primary_colours': renderPrimaryColours(body); break;
+        case 'sequence_order': renderSequenceOrder(body, task); break;
+        case 'corn_chaat': renderCornChaat(body); break;
+      }
+    }
+
+    // --- TASK 1: RHYME WORD FINDER ---
+    function renderRhymeFind(container, task) {
+      const allWords = [];
+      let totalTargets = 0;
+      const linesHtml = task.rhymeLines.map(line => {
+        const tokens = line.split(' ').map(tok => {
+          const clean = tok.toLowerCase().replace(/[^a-z]/g, '');
+          const isTarget = clean.startsWith(task.targetPrefix);
+          const id = allWords.length;
+          if (isTarget) totalTargets++;
+          allWords.push({ id, clean, isTarget, found: false });
+          return `<span data-wid="${id}" class="word-chip think-guard">${tok}</span>`;
+        }).join(' ');
+        return `<div class="mb-2">${tokens}</div>`;
+      }).join('');
+
+      let foundCount = 0;
+      container.innerHTML = `
+        <div class="bg-sky-50 border-3 border-sky-200 rounded-3xl p-5 sm:p-6 text-center">
+          <div class="flex justify-center items-center gap-3 mb-4">
+            <button id="btn-read-rhyme" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white font-bold px-4 py-2 rounded-xl shadow-[0_4px_0_#0369a1]">
+              🎵 Read Rhyme Aloud
+            </button>
+            <span class="bg-white border-2 border-sky-300 px-4 py-1.5 rounded-xl font-bold text-sky-900">
+              Found: <span id="rhyme-count">0</span> / ${totalTargets}
+            </span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-bold text-slate-800 leading-loose">${linesHtml}</div>
+        </div>
+      `;
+
+      document.getElementById('btn-read-rhyme').addEventListener('click', () => {
+        AudioEngine.speakRhymeWithProlong(task.rhymeLines, task.targetPrefix);
+      });
+
+      container.querySelectorAll('.word-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          if (isLocked) return;
+          const wid = Number(chip.getAttribute('data-wid'));
+          const w = allWords[wid];
+          if (w.found) return;
+
+          if (w.isTarget) {
+            w.found = true;
+            foundCount++;
+            chip.classList.add('found');
+            AudioEngine.sfxCorrect();
+            AudioEngine.speakProlongedWord(w.clean, task.targetPrefix);
+            document.getElementById('rhyme-count').textContent = foundCount;
+            if (foundCount === totalTargets) {
+              stageScore += Math.max(1, 3 - taskAttempts);
+              showSuccessBanner("Well done Samanyu! You found all the words!", nextTask);
+            }
+          } else {
+            taskAttempts++;
+            AudioEngine.sfxWrong();
+            chip.classList.add('wrong-flash', 'animate-shake');
+            setTimeout(() => chip.classList.remove('wrong-flash', 'animate-shake'), 600);
+            AudioEngine.speak(`Not quite Samanyu, ${w.clean} does not start with ${task.targetPrefix.split('').join('-')}. Look closely!`);
+            applyThinkingLock(2200, `⏳ Pause and think! ${task.hintText}`, true);
+          }
+        });
+      });
+    }
+
+    // --- TASK 2: MCQ VISUAL / SVG / BLEND ---
+    function handleMcqClick(opt, btn, allBtns, task) {
+      if (isLocked) return;
+      if (opt.correct) {
+        btn.classList.add('ring-4', 'ring-emerald-500', 'bg-emerald-50');
+        stageScore += Math.max(1, 3 - taskAttempts);
+        showSuccessBanner(`Awesome Samanyu! "${opt.label}" is right!`, nextTask);
+      } else {
+        taskAttempts++;
+        AudioEngine.sfxWrong();
+        btn.classList.add('animate-shake', 'bg-rose-50', 'border-rose-400');
+        if (taskAttempts >= 2) {
+          const rightBtn = allBtns.find(b => b.dataset.correct === 'true');
+          if (rightBtn) rightBtn.classList.add('ring-4', 'ring-amber-400', 'bg-amber-50');
+          AudioEngine.speak("No worries Samanyu! Look at the yellow highlighted box and tap the right answer.");
+          applyThinkingLock(2000, "💡 Look at the yellow highlighted option and tap it!", true);
+        } else {
+          if (task.hintSpeech) AudioEngine.speak(task.hintSpeech);
+          applyThinkingLock(2600, "⏳ Hold on! Listen to the hint and think carefully!", true);
+        }
+      }
+    }
+
+    function renderMcqVisual(container, task) {
+      container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-2">
+        ${task.options.map(o => `
+          <button data-correct="${o.correct}" class="mcq-opt think-guard btn-3d bg-white hover:bg-sky-50 border-3 border-sky-300 rounded-3xl p-6 flex flex-col items-center gap-3 shadow-[0_6px_0_#bae6fd]">
+            <span class="text-6xl">${o.icon}</span>
+            <span class="font-display text-2xl font-bold text-slate-800">${o.label}</span>
+          </button>
+        `).join('')}
+      </div>`;
+      const btns = Array.from(container.querySelectorAll('.mcq-opt'));
+      btns.forEach((btn, i) => btn.addEventListener('click', () => handleMcqClick(task.options[i], btn, btns, task)));
+    }
+
+    function renderMcqSvg(container, task) {
+      container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-${task.options.length} gap-4 mt-2">
+        ${task.options.map(o => `
+          <button data-correct="${o.correct}" class="mcq-opt think-guard btn-3d bg-white hover:bg-pink-50 border-3 border-pink-300 rounded-3xl p-5 flex flex-col items-center justify-center gap-3 shadow-[0_6px_0_#fbcfe8]">
+            <div>${o.svg()}</div>
+            <span class="font-display text-lg font-bold text-slate-700">${o.label}</span>
+          </button>
+        `).join('')}
+      </div>`;
+      const btns = Array.from(container.querySelectorAll('.mcq-opt'));
+      btns.forEach((btn, i) => btn.addEventListener('click', () => handleMcqClick(task.options[i], btn, btns, task)));
+    }
+
+    function renderMcqBlend(container, task) {
+      container.innerHTML = `
+        <div class="text-center mb-6">
+          <div class="inline-block bg-sky-50 border-3 border-sky-200 rounded-3xl px-10 py-6">
+            <div class="text-7xl mb-2">${task.picture}</div>
+            <div class="font-display text-4xl sm:text-5xl font-bold text-slate-800 tracking-wide">${task.wordMask}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4 max-w-lg mx-auto">
+          ${task.options.map(o => `
+            <button data-correct="${o.correct}" class="mcq-opt think-guard btn-3d bg-white hover:bg-amber-50 border-3 border-amber-400 rounded-2xl py-5 font-display text-5xl font-bold text-slate-800 shadow-[0_6px_0_#fcd34d]">
+              ${o.label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+      const btns = Array.from(container.querySelectorAll('.mcq-opt'));
+      btns.forEach((btn, i) => btn.addEventListener('click', () => handleMcqClick(task.options[i], btn, btns, task)));
+    }
+
+    // --- TASK 3: MATCH PAIRS ---
+    function renderMatchPairs(container, task) {
+      const rightShuffled = [...task.pairs].sort(() => Math.random() - 0.5);
+      let selectedLeft = null;
+      let matchedIds = new Set();
+
+      container.innerHTML = `
+        <div class="grid grid-cols-2 gap-6 max-w-2xl mx-auto">
+          <div class="flex flex-col gap-3" id="match-left">
+            ${task.pairs.map(p => `
+              <button data-lid="${p.id}" class="left-item think-guard btn-3d bg-sky-50 hover:bg-sky-100 border-3 border-sky-300 rounded-2xl p-4 font-display text-2xl sm:text-3xl font-bold text-sky-900 shadow-[0_4px_0_#7dd3fc]">
+                ${p.left}
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex flex-col gap-3" id="match-right">
+            ${rightShuffled.map(p => `
+              <button data-rid="${p.id}" class="right-item think-guard btn-3d bg-amber-50 hover:bg-amber-100 border-3 border-amber-300 rounded-2xl p-3 flex items-center justify-center gap-3 shadow-[0_4px_0_#fcd34d]">
+                <span class="text-4xl">${p.rightIcon}</span>
+                <span class="font-bold text-slate-800 text-lg sm:text-xl">${p.rightLabel}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('.left-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (isLocked) return;
+          const id = btn.getAttribute('data-lid');
+          if (matchedIds.has(id)) return;
+          AudioEngine.sfxClick();
+          const txt = btn.textContent.trim();
+          if (txt.length === 2) {
+            AudioEngine.speak([{ text: AudioEngine.blendPhonetic(txt.toLowerCase()), prolong: true }]);
+          } else {
+            AudioEngine.speak([{ text: txt, prolong: true }]);
+          }
+          selectedLeft = id;
+          container.querySelectorAll('.left-item').forEach(b => b.classList.remove('ring-4', 'ring-sky-500', 'bg-sky-200'));
+          btn.classList.add('ring-4', 'ring-sky-500', 'bg-sky-200');
+        });
+      });
+
+      container.querySelectorAll('.right-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (isLocked) return;
+          const rid = btn.getAttribute('data-rid');
+          if (matchedIds.has(rid)) return;
+          if (!selectedLeft) {
+            AudioEngine.speak("Tap a word on the left side first, Samanyu!");
+            return;
+          }
+          if (selectedLeft === rid) {
+            matchedIds.add(rid);
+            AudioEngine.sfxCorrect();
+            const lBtn = container.querySelector(`[data-lid="${rid}"]`);
+            lBtn.className = 'left-item rounded-2xl p-4 font-display text-xl sm:text-2xl font-bold bg-emerald-200 border-3 border-emerald-500 text-emerald-900 opacity-80';
+            btn.className = 'right-item rounded-2xl p-3 flex items-center justify-center gap-3 bg-emerald-200 border-3 border-emerald-500 opacity-80';
+            selectedLeft = null;
+            if (matchedIds.size === task.pairs.length) {
+              stageScore += Math.max(1, 3 - taskAttempts);
+              showSuccessBanner("Fantastic! All pairs are matched!", nextTask);
+            }
+          } else {
+            taskAttempts++;
+            AudioEngine.sfxWrong();
+            btn.classList.add('animate-shake');
+            setTimeout(() => btn.classList.remove('animate-shake'), 500);
+            AudioEngine.speak("Oops! That does not match. Think carefully!");
+            applyThinkingLock(2000, "⏳ Pause! Look carefully and try matching again!", true);
+          }
+        });
+      });
+    }
+
+    // --- TASK 4: BLEND SPINNER ---
+    function renderSpinnerGame(container, task) {
+      let rIdx = 0;
+      let spun = false;
+
+      function drawRound() {
+        const round = task.rounds[rIdx];
+        spun = false;
+        container.innerHTML = `
+          <div class="text-center">
+            <div class="mb-4 text-sm font-bold text-slate-500">Round ${rIdx + 1} of ${task.rounds.length}</div>
+            <div id="spinner-wheel" class="w-40 h-40 mx-auto rounded-full border-8 border-sky-500 bg-gradient-to-tr from-yellow-300 via-pink-300 to-sky-300 flex items-center justify-center shadow-lg transition-transform duration-700 mb-4">
+              <span id="spin-text" class="font-display text-4xl font-bold text-slate-900 bg-white px-5 py-2 rounded-full shadow">?</span>
+            </div>
+            <button id="btn-spin" class="btn-3d bg-purple-500 hover:bg-purple-600 text-white font-display text-xl px-8 py-3 rounded-2xl shadow-[0_5px_0_#6b21a8] mb-6">
+              🎡 SPIN WHEEL!
+            </button>
+            <div id="spin-options" class="grid grid-cols-2 gap-4 max-w-md mx-auto hidden">
+              ${round.options.map(o => `
+                <button data-ok="${o.ok}" class="spin-opt think-guard btn-3d bg-white hover:bg-emerald-50 border-3 border-emerald-300 rounded-2xl p-5 flex flex-col items-center gap-2 shadow-[0_5px_0_#a7f3d0]">
+                  <span class="text-5xl">${o.icon}</span>
+                  <span class="font-display text-xl font-bold">${o.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-spin').addEventListener('click', () => {
+          if (spun) return;
+          spun = true;
+          AudioEngine.sfxClick();
+          const wheel = document.getElementById('spinner-wheel');
+          wheel.style.transform = `rotate(${720 + Math.random()*360}deg)`;
+          setTimeout(() => {
+            document.getElementById('spin-text').textContent = round.blend;
+            document.getElementById('spin-options').classList.remove('hidden');
+            AudioEngine.speak(`The blend is ${AudioEngine.blendPhonetic(round.blend)}. Now choose the matching picture!`);
+          }, 700);
+        });
+
+        container.querySelectorAll('.spin-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isLocked) return;
+            if (btn.dataset.ok === 'true') {
+              AudioEngine.sfxCorrect();
+              rIdx++;
+              if (rIdx >= task.rounds.length) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Spinner Champion Samanyu!", nextTask);
+              } else {
+                drawRound();
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              applyThinkingLock(2000, "⏳ Not quite! Listen to the blend sound and try again!", true);
+            }
+          });
+        });
+      }
+      drawRound();
+    }
+
+    // --- TASK 5: SENTENCE BLEND CLICKER ---
+    function renderSentenceBlend(container, task) {
+      let sIdx = 0;
+      function drawSentence() {
+        const s = task.sentences[sIdx];
+        const words = s.text.split(' ');
+        container.innerHTML = `
+          <div class="bg-amber-50 border-3 border-amber-300 rounded-3xl p-6 text-center max-w-2xl mx-auto">
+            <div class="text-sm font-bold text-amber-700 mb-3">Sentence ${sIdx + 1} of ${task.sentences.length}</div>
+            <button id="btn-say-sent" class="btn-3d bg-sky-500 text-white font-bold px-4 py-2 rounded-xl mb-5 shadow-[0_4px_0_#0369a1]">🔊 Listen Sentence</button>
+            <div class="text-3xl sm:text-4xl font-bold text-slate-800 leading-loose">
+              ${words.map(w => `<span class="word-chip think-guard" data-w="${w.replace(/[^a-zA-Z]/g,'').toLowerCase()}">${w}</span>`).join(' ')}
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-say-sent').addEventListener('click', () => AudioEngine.speak(s.text));
+        container.querySelectorAll('.word-chip').forEach(el => {
+          el.addEventListener('click', () => {
+            if (isLocked) return;
+            if (el.dataset.w === s.target) {
+              el.classList.add('found');
+              AudioEngine.sfxCorrect();
+              sIdx++;
+              if (sIdx >= task.sentences.length) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Amazing reading, Samanyu!", nextTask);
+              } else {
+                setTimeout(drawSentence, 700);
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              el.classList.add('wrong-flash');
+              setTimeout(() => el.classList.remove('wrong-flash'), 500);
+              applyThinkingLock(2000, "⏳ That is not a bl, cl, or pl word. Look closely!", true);
+            }
+          });
+        });
+      }
+      drawSentence();
+    }
+
+    // --- TASK 6: CROSSWORD WORD SEARCH ---
+    function renderWordSearch(container, task) {
+      let foundWords = new Set();
+      let firstCell = null;
+
+      container.innerHTML = `
+        <div class="flex flex-col md:flex-row items-center justify-center gap-6">
+          <div class="grid grid-cols-6 gap-1.5 bg-sky-100 p-3 rounded-2xl border-3 border-sky-300">
+            ${task.grid.map((row, r) => row.map((ch, c) => `
+              <button data-r="${r}" data-c="${c}" class="grid-cell think-guard">${ch}</button>
+            `).join('')).join('')}
+          </div>
+          <div class="flex flex-col gap-2 w-full max-w-xs">
+            <div class="font-bold text-slate-700 mb-1">Find these 6 words:</div>
+            ${task.words.map(w => `
+              <div id="ws-word-${w.word}" class="flex items-center gap-3 bg-white border-2 border-slate-200 rounded-xl px-4 py-2.5 font-display text-2xl font-bold">
+                <span>${w.icon}</span>
+                <span>${w.word}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('.grid-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          if (isLocked) return;
+          const r = Number(cell.dataset.r);
+          const c = Number(cell.dataset.c);
+          AudioEngine.sfxClick();
+
+          if (!firstCell) {
+            firstCell = { r, c, el: cell };
+            cell.classList.add('selected');
+          } else {
+            const match = task.words.find(w => {
+              if (foundWords.has(w.word)) return false;
+              const start = w.cells[0];
+              const end = w.cells[w.cells.length - 1];
+              return (firstCell.r === start[0] && firstCell.c === start[1] && r === end[0] && c === end[1])
+                  || (firstCell.r === end[0] && firstCell.c === end[1] && r === start[0] && c === start[1]);
+            });
+
+            firstCell.el.classList.remove('selected');
+            firstCell = null;
+
+            if (match) {
+              foundWords.add(match.word);
+              AudioEngine.sfxCorrect();
+              AudioEngine.speakProlongedWord(match.word, match.word.slice(0, 2));
+              match.cells.forEach(([rr, cc]) => {
+                container.querySelector(`[data-r="${rr}"][data-c="${cc}"]`).classList.add('solved');
+              });
+              const tag = document.getElementById(`ws-word-${match.word}`);
+              tag.classList.add('bg-emerald-100', 'border-emerald-500', 'line-through', 'text-emerald-800');
+              if (foundWords.size === task.words.length) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Crossword Master Samanyu!", nextTask);
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              applyThinkingLock(1800, "⏳ Tap the first letter of the word, then tap its last letter!", true);
+            }
+          }
+        });
+      });
+    }
+
+    // --- TASK 7: ONE AND MANY ---
+    function renderOneAndMany(container) {
+      let count = 0;
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto text-center">
+          <div class="bg-amber-50 border-3 border-amber-300 rounded-3xl p-6">
+            <h3 class="font-display text-2xl font-bold text-amber-900 mb-3">ONE Apple</h3>
+            <div class="text-6xl mb-2">🍎</div>
+            <div class="text-5xl">🧺</div>
+          </div>
+          <div class="bg-emerald-50 border-3 border-emerald-400 rounded-3xl p-6">
+            <h3 class="font-display text-2xl font-bold text-emerald-900 mb-3">MANY Apples (<span id="many-cnt">0</span>/5)</h3>
+            <div id="many-apples" class="text-4xl min-h-[52px] mb-2"></div>
+            <button id="btn-add-apple" class="think-guard btn-3d bg-rose-500 hover:bg-rose-600 text-white font-bold px-6 py-3 rounded-2xl shadow-[0_4px_0_#be123c]">
+              🍎 Click to Add Apple!
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-add-apple').addEventListener('click', () => {
+        if (isLocked) return;
+        count++;
+        AudioEngine.sfxCorrect();
+        document.getElementById('many-apples').textContent += '🍎 ';
+        document.getElementById('many-cnt').textContent = count;
+        if (count >= 5) {
+          stageScore += 3;
+          showSuccessBanner("Yay! Now the basket has MANY apples!", nextTask);
+        }
+      });
+    }
+
+    // --- TASK 8: SORT BUCKETS ---
+    function renderSortBuckets(container, task) {
+      let idx = 0;
+      function drawItem() {
+        const item = task.items[idx];
+        container.innerHTML = `
+          <div class="text-center max-w-xl mx-auto">
+            <div class="text-sm font-bold text-slate-500 mb-2">Item ${idx + 1} of ${task.items.length}</div>
+            <div class="inline-block bg-white border-4 border-sky-300 rounded-3xl px-10 py-6 mb-6 shadow-md animate-pop">
+              <div class="text-7xl mb-2">${item.icon}</div>
+              <div class="font-display text-2xl font-bold text-slate-800">${item.label}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              ${task.buckets.map(b => `
+                <button data-bid="${b.id}" class="bucket-btn think-guard btn-3d ${b.color} border-3 rounded-3xl p-6 font-display text-xl sm:text-2xl font-bold shadow-[0_5px_0_rgba(0,0,0,0.15)]">
+                  ${b.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        container.querySelectorAll('.bucket-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isLocked) return;
+            if (btn.dataset.bid === item.bucket) {
+              AudioEngine.sfxCorrect();
+              idx++;
+              if (idx >= task.items.length) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Everything sorted accurately, Samanyu!", nextTask);
+              } else {
+                drawItem();
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              applyThinkingLock(2200, `⏳ Pause! Think carefully — which box does ${item.label} belong in?`, true);
+            }
+          });
+        });
+      }
+      drawItem();
+    }
+
+    // --- TASK 9: IN AND OUT COLOURING ---
+    function renderInAndOut(container) {
+      let activeColor = 'blue';
+      const shapes = [
+        { id: 'out1', icon: '☁️', pos: 'out', colored: null },
+        { id: 'out2', icon: '☀️', pos: 'out', colored: null },
+        { id: 'in1', icon: '☀️', pos: 'in', colored: null },
+        { id: 'in2', icon: '⭐', pos: 'in', colored: null },
+        { id: 'in3', icon: '☁️', pos: 'in', colored: null }
+      ];
+
+      function render() {
+        container.innerHTML = `
+          <div class="flex flex-col items-center gap-4">
+            <div class="flex gap-3">
+              <button id="pick-blue" class="btn-3d px-5 py-2.5 rounded-xl font-bold border-3 ${activeColor==='blue'?'ring-4 ring-sky-400':''} bg-sky-500 text-white">🔵 Blue (Inside Square)</button>
+              <button id="pick-orange" class="btn-3d px-5 py-2.5 rounded-xl font-bold border-3 ${activeColor==='orange'?'ring-4 ring-orange-400':''} bg-orange-500 text-white">🟠 Orange (Outside Square)</button>
+            </div>
+            <div class="w-full max-w-lg bg-white border-3 border-slate-300 rounded-3xl p-5 flex flex-col items-center gap-4">
+              <div class="flex gap-8">
+                ${shapes.filter(s=>s.pos==='out').map(s => `
+                  <button data-sid="${s.id}" class="io-shape think-guard text-5xl p-4 rounded-2xl border-3 ${s.colored==='orange'?'bg-orange-300 border-orange-600':'bg-slate-100 border-slate-300'}">${s.icon}</button>
+                `).join('')}
+              </div>
+              <div class="border-4 border-slate-800 rounded-2xl p-5 bg-slate-50 w-full flex justify-around">
+                ${shapes.filter(s=>s.pos==='in').map(s => `
+                  <button data-sid="${s.id}" class="io-shape think-guard text-5xl p-4 rounded-2xl border-3 ${s.colored==='blue'?'bg-sky-300 border-sky-600':'bg-white border-slate-300'}">${s.icon}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('pick-blue').addEventListener('click', () => { activeColor = 'blue'; render(); });
+        document.getElementById('pick-orange').addEventListener('click', () => { activeColor = 'orange'; render(); });
+        container.querySelectorAll('.io-shape').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isLocked) return;
+            const sh = shapes.find(x => x.id === btn.dataset.sid);
+            const expected = sh.pos === 'in' ? 'blue' : 'orange';
+            if (activeColor === expected) {
+              sh.colored = activeColor;
+              AudioEngine.sfxCorrect();
+              render();
+              if (shapes.every(x => x.colored)) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Beautiful colouring, Samanyu!", nextTask);
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              applyThinkingLock(2200, `⏳ Use ${sh.pos==='in'?'Blue INSIDE':'Orange OUTSIDE'} the square!`, true);
+            }
+          });
+        });
+      }
+      render();
+    }
+
+    // --- TASK 10: PRIMARY COLOURS ---
+    function renderPrimaryColours(container) {
+      let brush = 'yellow';
+      const items = [
+        { id: 'sun', label: 'Sun', need: 'yellow', fill: '#ffffff', draw: f => SVG.sunOutline(f) },
+        { id: 'whale', label: 'Whale', need: 'blue', fill: '#ffffff', draw: f => SVG.whaleOutline(f) },
+        { id: 'cherry', label: 'Cherry', need: 'red', fill: '#ffffff', draw: f => SVG.cherryOutline(f) }
+      ];
+      const hex = { yellow: '#facc15', blue: '#2563eb', red: '#ef4444' };
+
+      function render() {
+        container.innerHTML = `
+          <div class="text-center">
+            <div class="flex justify-center gap-3 mb-5">
+              <button data-c="yellow" class="c-pick btn-3d px-5 py-2.5 rounded-xl font-bold bg-yellow-400 text-yellow-950 ${brush==='yellow'?'ring-4 ring-slate-800':''}">🟡 Yellow</button>
+              <button data-c="blue" class="c-pick btn-3d px-5 py-2.5 rounded-xl font-bold bg-blue-600 text-white ${brush==='blue'?'ring-4 ring-slate-800':''}">🔵 Blue</button>
+              <button data-c="red" class="c-pick btn-3d px-5 py-2.5 rounded-xl font-bold bg-red-500 text-white ${brush==='red'?'ring-4 ring-slate-800':''}">🔴 Red</button>
+            </div>
+            <div class="grid grid-cols-3 gap-4 max-w-2xl mx-auto">
+              ${items.map(it => `
+                <button data-pid="${it.id}" class="paint-item think-guard btn-3d bg-white border-3 border-slate-300 rounded-3xl p-4 flex flex-col items-center gap-2">
+                  ${it.draw(it.fill)}
+                  <span class="font-display font-bold text-slate-700">${it.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        container.querySelectorAll('.c-pick').forEach(b => b.addEventListener('click', () => { brush = b.dataset.c; AudioEngine.sfxClick(); render(); }));
+        container.querySelectorAll('.paint-item').forEach(b => {
+          b.addEventListener('click', () => {
+            if (isLocked) return;
+            const it = items.find(x => x.id === b.dataset.pid);
+            if (brush === it.need) {
+              it.fill = hex[brush];
+              AudioEngine.sfxCorrect();
+              render();
+              if (items.every(x => x.fill !== '#ffffff')) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Primary Colours Artist Samanyu!", nextTask);
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              applyThinkingLock(2000, `⏳ The right colour for ${it.label} is ${it.need.toUpperCase()}!`, true);
+            }
+          });
+        });
+      }
+      render();
+    }
+
+    // --- TASK 11: SEQUENCING ---
+    function renderSequenceOrder(container, task) {
+      const shuffled = [...task.steps].sort(() => Math.random() - 0.5);
+      let nextStep = 1;
+      const doneSteps = new Set();
+
+      function render() {
+        container.innerHTML = `
+          <div class="text-center mb-4 font-bold text-sky-800">Click Step <span class="bg-amber-300 px-3 py-1 rounded-full text-xl">${nextStep}</span> of ${task.steps.length}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-${task.steps.length <= 4 ? 2 : 3} gap-4 max-w-3xl mx-auto">
+            ${shuffled.map(s => {
+              const isDone = doneSteps.has(s.step);
+              return `
+                <button data-step="${s.step}" ${isDone?'disabled':''} class="seq-btn think-guard btn-3d rounded-3xl p-5 border-3 flex flex-col items-center gap-2 ${isDone ? 'bg-emerald-100 border-emerald-500' : 'bg-white border-sky-300 hover:bg-sky-50 shadow-[0_5px_0_#bae6fd]'}">
+                  <span class="text-5xl">${s.icon}</span>
+                  <span class="font-bold text-slate-800 text-lg sm:text-xl">${s.label}</span>
+                  ${isDone ? `<span class="bg-emerald-600 text-white px-3 py-0.5 rounded-full text-sm font-bold">Step ${s.step} ✅</span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+        container.querySelectorAll('.seq-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isLocked) return;
+            const st = Number(btn.dataset.step);
+            if (st === nextStep) {
+              doneSteps.add(st);
+              nextStep++;
+              AudioEngine.sfxCorrect();
+              render();
+              if (doneSteps.size === task.steps.length) {
+                stageScore += Math.max(1, 3 - taskAttempts);
+                showSuccessBanner("Perfect Sequencing Samanyu!", nextTask);
+              }
+            } else {
+              taskAttempts++;
+              AudioEngine.sfxWrong();
+              applyThinkingLock(2000, `⏳ Pause! What should Step ${nextStep} be? Think carefully!`, true);
+            }
+          });
+        });
+      }
+      render();
+    }
+
+    // --- TASK 12: FIRELESS COOKING CORN CHAAT ---
+    function renderCornChaat(container) {
+      const ings = [
+        { id: 'corn', label: 'Corn Kernels', icon: '🌽' },
+        { id: 'onion', label: 'Onion', icon: '🧅' },
+        { id: 'tomato', label: 'Tomato', icon: '🍅' },
+        { id: 'lemon', label: 'Lemon', icon: '🍋' },
+        { id: 'coriander', label: 'Coriander', icon: '🌿' },
+        { id: 'spices', label: 'Salt & Chaat Masala', icon: '🧂' }
+      ];
+      const added = new Set();
+
+      function render() {
+        container.innerHTML = `
+          <div class="text-center max-w-2xl mx-auto">
+            <div class="grid grid-cols-3 gap-3 mb-6">
+              ${ings.map(i => `
+                <button data-iid="${i.id}" ${added.has(i.id)?'disabled':''} class="ing-btn think-guard btn-3d rounded-2xl p-3 border-3 flex flex-col items-center gap-1 ${added.has(i.id)?'bg-emerald-100 border-emerald-400 opacity-55':'bg-white border-amber-300 hover:bg-amber-50 shadow-[0_4px_0_#fcd34d]'}">
+                  <span class="text-4xl">${i.icon}</span>
+                  <span class="font-bold text-sm text-slate-800">${i.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="bg-amber-50 border-4 border-amber-400 rounded-3xl p-6 inline-block min-w-[260px]">
+              <div class="text-6xl mb-2">${added.size === ings.length ? '🥗✨' : '🥣'}</div>
+              <div class="font-bold text-amber-900 mb-3">Bowl: ${added.size} / ${ings.length} ingredients</div>
+              ${added.size === ings.length ? `
+                <button id="btn-mix-chaat" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-display text-2xl px-8 py-3 rounded-2xl shadow-[0_5px_0_#15803d]">
+                  🥄 MIX &amp; SERVE!
+                </button>
+              ` : '<div class="text-sm text-slate-600">Click each ingredient to add it!</div>'}
+            </div>
+          </div>
+        `;
+        container.querySelectorAll('.ing-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            if (isLocked) return;
+            added.add(b.dataset.iid);
+            AudioEngine.sfxCorrect();
+            render();
+          });
+        });
+        const mixBtn = document.getElementById('btn-mix-chaat');
+        if (mixBtn) {
+          mixBtn.addEventListener('click', () => {
+            stageScore += 3;
+            AudioEngine.speak("Yummy! Samanyu made delicious Corn Chaat for Ridhan, Piku, and Ajas!");
+            showSuccessBanner("Yummy Corn Chaat is Ready! 🌽🥗", nextTask);
+          });
+        }
+      }
+      render();
+    }
+
+    // =========================================================================
+    // 8. STAGE COMPLETE & STAR RATING
+    // =========================================================================
+    function renderStageComplete() {
+      currentView = 'summary';
+      AudioEngine.sfxWin();
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+      const pct = Math.round((stageScore / stageMaxScore) * 100);
+      let stars = 1;
+      let ratingLabel = "Developing (Practice More!)";
+      if (pct >= 75) {
+        stars = 3;
+        ratingLabel = "Independent! 🌟🌟🌟 (Superstar!)";
+      } else if (pct >= 40) {
+        stars = 2;
+        ratingLabel = "Emerging! 🌟🌟 (Great Job!)";
+      }
+
+      const prev = gameState.starsByStage[currentStage.id] || 0;
+      if (stars > prev) gameState.starsByStage[currentStage.id] = stars;
+      gameState.totalStars = Object.values(gameState.starsByStage).reduce((a, b) => a + b, 0);
+      if (currentStage.id >= gameState.unlockedStage && currentStage.id < STAGES.length) {
+        gameState.unlockedStage = currentStage.id + 1;
+      }
+      saveState();
+      updateHUD();
+
+      AudioEngine.speak(`Hurray Samanyu! You completed Stage ${currentStage.id} and earned ${stars} stars!`);
+
+      appEl.innerHTML = `
+        <div class="game-card p-8 text-center max-w-xl mx-auto animate-pop">
+          <div class="text-6xl mb-3">🏆</div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-sky-800 mb-2">Stage ${currentStage.id} Complete!</h2>
+          <p class="text-lg font-bold text-slate-600 mb-4">${currentStage.title}</p>
+          <div class="text-5xl mb-3">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+          <div class="inline-block bg-amber-100 border-2 border-amber-400 text-amber-900 font-bold px-5 py-2 rounded-full mb-6">
+            ${ratingLabel} • ${pct}%
+          </div>
+          <div class="flex justify-center gap-4">
+            <button id="btn-back-map" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white font-display text-xl px-7 py-3 rounded-2xl shadow-[0_5px_0_#0369a1]">
+              🗺️ Back to Map
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-back-map').addEventListener('click', () => {
+        AudioEngine.sfxClick();
+        renderMap();
+      });
+    }
+
+    // Boot
+    renderWelcome();
+  </script>
+</body>
+</html>
