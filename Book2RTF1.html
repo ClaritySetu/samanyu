@@ -165,7 +165,7 @@
 
   <script>
     // =========================================================================
-    // 1. AUDIO & BILINGUAL HINGLISH SPEECH ENGINE
+    // 1. AUDIO & BILINGUAL HINGLISH SPEECH ENGINE (Mobile-Safe)
     // =========================================================================
     const AudioEngine = {
       ctx: null,
@@ -175,6 +175,25 @@
       hiVoice: null,
       enVoice: null,
       speakingId: 0,
+
+      // Common English words used inside Hinglish prompts so they get English pronunciation
+      enWords: new Set([
+        'stage', 'island', 'words', 'rhyme', 'click', 'picture', 'sound', 'start',
+        'left', 'side', 'right', 'match', 'pictures', 'blend', 'slippers', 'starting',
+        'forest', 'word', 'search', 'puzzle', 'spin', 'button', 'sentence', 'letter',
+        'mountain', 'dragon', 'crayon', 'super', 'valley', 'challenge', 'maths',
+        'comparison', 'castle', 'thick', 'thin', 'long', 'short', 'more', 'less',
+        'log', 'candles', 'candle', 'scales', 'longest', 'snakes', 'shortest',
+        'box', 'pears', 'mangoes', 'count', 'one', 'apple', 'basket', 'many', 'apples',
+        'hot', 'cold', 'colour', 'park', 'primary', 'colours', 'square', 'blue',
+        'orange', 'painting', 'paint', 'sun', 'yellow', 'whale', 'cherry', 'red',
+        'fruit', 'kitchen', 'lab', 'fruits', 'cut', 'parts', 'tools', 'tool', 'use',
+        'farm', 'feast', 'finale', 'grand', 'step', 'order', 'healthy', 'food',
+        'treat', 'sort', 'yummy', 'time', 'ingredients', 'bowl', 'corn', 'chaat',
+        'game', 'play', 'open', 'answer', 'hint', 'hit', 'and',
+        'trial', 'oops', 'round', 'first', 'last', 'item', 'artist', 'sequencing',
+        'tasty', 'hurray', 'stars', 'superstar', 'ready', 'try', 'again', 'listen'
+      ]),
 
       init() {
         if (!this.ctx) {
@@ -192,14 +211,17 @@
 
       loadVoices() {
         if (!window.speechSynthesis) return;
-        this.voices = window.speechSynthesis.getVoices();
-        this.hiVoice = this.voices.find(v => v.lang.toLowerCase().includes('hi-in'))
-          || this.voices.find(v => v.lang.toLowerCase().startsWith('hi'))
-          || null;
-        this.enVoice = this.voices.find(v => v.lang.toLowerCase().includes('en-in'))
-          || this.voices.find(v => v.lang.toLowerCase().includes('en-gb'))
-          || this.voices.find(v => v.lang.toLowerCase().startsWith('en'))
-          || null;
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length > 0) {
+          this.voices = list;
+          this.hiVoice = this.voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'hi-in')
+            || this.voices.find(v => v.lang.toLowerCase().startsWith('hi'))
+            || null;
+          this.enVoice = this.voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-in')
+            || this.voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-gb')
+            || this.voices.find(v => v.lang.toLowerCase().startsWith('en'))
+            || null;
+        }
       },
 
       playTone(freq, dur, type = 'sine', vol = 0.15, delay = 0) {
@@ -240,15 +262,65 @@
         }
       },
 
+      // Clean slashes/symbols and split mixed Hinglish chunks into separate EN and HI utterances
+      normalizeChunks(rawChunks) {
+        const list = typeof rawChunks === 'string' ? [{ text: rawChunks, lang: 'en' }] : rawChunks;
+        const result = [];
+
+        list.forEach(item => {
+          // Strip slashes around blends like "/bl/" -> "bl", and replace standalone "/" with pause
+          let cleaned = item.text
+            .replace(/\/([a-zA-Z]{2})\//g, '$1')
+            .replace(/\//g, ', ')
+            .replace(/[—–•*_#]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          if (!cleaned) return;
+
+          // If explicitly English or prolonged phonics, keep as English
+          if (item.lang === 'en' || item.prolong) {
+            result.push({ text: cleaned, lang: 'en', prolong: !!item.prolong });
+            return;
+          }
+
+          // Split Hinglish sentence into English vs Hindi runs
+          const tokens = cleaned.split(' ');
+          let curLang = null;
+          let buf = [];
+
+          tokens.forEach(tok => {
+            const alpha = tok.toLowerCase().replace(/[^a-z]/g, '');
+            const isBlendCode = /^(bl|cl|sl|fl|gl|pl|br|cr|dr|fr|gr|tr)$/.test(alpha);
+            const isEn = isBlendCode || this.enWords.has(alpha) || /^[0-9]+$/.test(alpha);
+            const tokLang = isEn ? 'en' : 'hi';
+
+            if (curLang && tokLang !== curLang && buf.length > 0) {
+              result.push({ text: buf.join(' '), lang: curLang, prolong: false });
+              buf = [];
+            }
+            curLang = tokLang;
+            buf.push(tok);
+          });
+
+          if (buf.length > 0) {
+            result.push({ text: buf.join(' '), lang: curLang, prolong: false });
+          }
+        });
+
+        return result;
+      },
+
       // chunks: array of { text: "...", lang: "hi" | "en" } or a plain string
       speak(chunks, onDone) {
         if (this.muted || !window.speechSynthesis) {
           if (onDone) setTimeout(onDone, 300);
           return;
         }
+        this.loadVoices();
         this.stopSpeech();
         const myId = this.speakingId;
-        const list = typeof chunks === 'string' ? [{ text: chunks, lang: 'en' }] : chunks;
+        const list = this.normalizeChunks(chunks);
         let idx = 0;
 
         const next = () => {
@@ -259,35 +331,38 @@
           }
           const item = list[idx++];
           const u = new SpeechSynthesisUtterance(item.text);
-          if (item.lang === 'hi' && this.hiVoice) {
-            u.voice = this.hiVoice;
+
+          if (item.lang === 'hi') {
             u.lang = 'hi-IN';
-          } else if (this.enVoice) {
-            u.voice = this.enVoice;
-            u.lang = this.enVoice.lang || 'en-IN';
+            if (this.hiVoice) u.voice = this.hiVoice;
           } else {
-            u.lang = item.lang === 'hi' ? 'hi-IN' : 'en-IN';
+            u.lang = 'en-IN';
+            if (this.enVoice) u.voice = this.enVoice;
           }
+
           if (item.prolong) {
-            u.rate = this.slowMode ? 0.52 : 0.65;
-            u.pitch = 1.12;
+            u.rate = this.slowMode ? 0.55 : 0.68;
+            u.pitch = 1.1;
           } else {
             u.rate = this.slowMode ? 0.85 : 1.0;
-            u.pitch = 1.08;
+            u.pitch = 1.05;
           }
+
           u.onend = () => next();
           u.onerror = () => next();
           window.speechSynthesis.speak(u);
         };
-        next();
+
+        // 50ms delay prevents mobile Chrome/Safari from dropping speech right after cancel()
+        setTimeout(next, 50);
       },
 
       blendPhonetic(blend) {
         const map = {
-          bl: "buh... luh... blll", cl: "kuh... luh... clll", sl: "sss... luh... slll",
-          fl: "fff... luh... flll", gl: "guh... luh... glll", pl: "puh... luh... plll",
-          br: "buh... ruh... brrr", cr: "kuh... ruh... crrr", dr: "duh... ruh... drrr",
-          fr: "fff... ruh... frrr", gr: "guh... ruh... grrr", tr: "tuh... ruh... trrr"
+          bl: "buh, luh, bl", cl: "kuh, luh, cl", sl: "sss, luh, sl",
+          fl: "fff, luh, fl", gl: "guh, luh, gl", pl: "puh, luh, pl",
+          br: "buh, ruh, br", cr: "kuh, ruh, cr", dr: "duh, ruh, dr",
+          fr: "fff, ruh, fr", gr: "guh, ruh, gr", tr: "tuh, ruh, tr"
         };
         return map[blend] || blend;
       },
@@ -296,8 +371,8 @@
         if (prefix && word.toLowerCase().startsWith(prefix)) {
           const rest = word.slice(prefix.length);
           this.speak([
-            { text: `${this.blendPhonetic(prefix)}...`, lang: 'en', prolong: true },
-            { text: `${prefix}... ${rest}`, lang: 'en', prolong: true },
+            { text: `${this.blendPhonetic(prefix)}`, lang: 'en', prolong: true },
+            { text: `${prefix}, ${rest}`, lang: 'en', prolong: true },
             { text: word, lang: 'en', prolong: true }
           ]);
         } else {
@@ -316,7 +391,7 @@
                 chunks.push({ text: buf.join(' '), lang: 'en' });
                 buf = [];
               }
-              chunks.push({ text: `${clean.slice(0, 2)}... ${clean}`, lang: 'en', prolong: true });
+              chunks.push({ text: `${clean.slice(0, 2)}, ${clean}`, lang: 'en', prolong: true });
             } else {
               buf.push(tok);
             }
