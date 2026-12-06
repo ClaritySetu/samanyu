@@ -165,7 +165,7 @@
 
   <script>
     // =========================================================================
-    // 1. AUDIO & BILINGUAL HINGLISH SPEECH ENGINE (Mobile-Safe)
+    // 1. AUDIO & TRUE DEVANAGARI + ENGLISH SPEECH ENGINE (Mobile-Safe Option B)
     // =========================================================================
     const AudioEngine = {
       ctx: null,
@@ -175,25 +175,6 @@
       hiVoice: null,
       enVoice: null,
       speakingId: 0,
-
-      // Common English words used inside Hinglish prompts so they get English pronunciation
-      enWords: new Set([
-        'stage', 'island', 'words', 'rhyme', 'click', 'picture', 'sound', 'start',
-        'left', 'side', 'right', 'match', 'pictures', 'blend', 'slippers', 'starting',
-        'forest', 'word', 'search', 'puzzle', 'spin', 'button', 'sentence', 'letter',
-        'mountain', 'dragon', 'crayon', 'super', 'valley', 'challenge', 'maths',
-        'comparison', 'castle', 'thick', 'thin', 'long', 'short', 'more', 'less',
-        'log', 'candles', 'candle', 'scales', 'longest', 'snakes', 'shortest',
-        'box', 'pears', 'mangoes', 'count', 'one', 'apple', 'basket', 'many', 'apples',
-        'hot', 'cold', 'colour', 'park', 'primary', 'colours', 'square', 'blue',
-        'orange', 'painting', 'paint', 'sun', 'yellow', 'whale', 'cherry', 'red',
-        'fruit', 'kitchen', 'lab', 'fruits', 'cut', 'parts', 'tools', 'tool', 'use',
-        'farm', 'feast', 'finale', 'grand', 'step', 'order', 'healthy', 'food',
-        'treat', 'sort', 'yummy', 'time', 'ingredients', 'bowl', 'corn', 'chaat',
-        'game', 'play', 'open', 'answer', 'hint', 'hit', 'and',
-        'trial', 'oops', 'round', 'first', 'last', 'item', 'artist', 'sequencing',
-        'tasty', 'hurray', 'stars', 'superstar', 'ready', 'try', 'again', 'listen'
-      ]),
 
       init() {
         if (!this.ctx) {
@@ -262,13 +243,12 @@
         }
       },
 
-      // Clean slashes/symbols and split mixed Hinglish chunks into separate EN and HI utterances
+      // Clean slashes/symbols and auto-split Devanagari (hi-IN) vs Latin/English (en-IN)
       normalizeChunks(rawChunks) {
         const list = typeof rawChunks === 'string' ? [{ text: rawChunks, lang: 'en' }] : rawChunks;
         const result = [];
 
         list.forEach(item => {
-          // Strip slashes around blends like "/bl/" -> "bl", and replace standalone "/" with pause
           let cleaned = item.text
             .replace(/\/([a-zA-Z]{2})\//g, '$1')
             .replace(/\//g, ', ')
@@ -278,34 +258,21 @@
 
           if (!cleaned) return;
 
-          // If explicitly English or prolonged phonics, keep as English
-          if (item.lang === 'en' || item.prolong) {
-            result.push({ text: cleaned, lang: 'en', prolong: !!item.prolong });
+          if (item.prolong) {
+            result.push({ text: cleaned, lang: 'en', prolong: true });
             return;
           }
 
-          // Split Hinglish sentence into English vs Hindi runs
-          const tokens = cleaned.split(' ');
-          let curLang = null;
-          let buf = [];
+          // Split strictly by script: Devanagari Unicode block vs non-Devanagari (English/numbers)
+          const scriptParts = cleaned.match(/[\u0900-\u097F\s।,?!.0-9]+|[^\u0900-\u097F]+/g) || [cleaned];
 
-          tokens.forEach(tok => {
-            const alpha = tok.toLowerCase().replace(/[^a-z]/g, '');
-            const isBlendCode = /^(bl|cl|sl|fl|gl|pl|br|cr|dr|fr|gr|tr)$/.test(alpha);
-            const isEn = isBlendCode || this.enWords.has(alpha) || /^[0-9]+$/.test(alpha);
-            const tokLang = isEn ? 'en' : 'hi';
-
-            if (curLang && tokLang !== curLang && buf.length > 0) {
-              result.push({ text: buf.join(' '), lang: curLang, prolong: false });
-              buf = [];
-            }
-            curLang = tokLang;
-            buf.push(tok);
+          scriptParts.forEach(part => {
+            const trimmed = part.replace(/^[,\s]+|[,\s]+$/g, '').trim();
+            if (!trimmed || /^[।,?!.]+$/.test(trimmed)) return;
+            const hasDevanagari = /[\u0900-\u097F]/.test(trimmed);
+            const detectedLang = hasDevanagari ? 'hi' : (item.lang || 'en');
+            result.push({ text: trimmed, lang: detectedLang, prolong: false });
           });
-
-          if (buf.length > 0) {
-            result.push({ text: buf.join(' '), lang: curLang, prolong: false });
-          }
         });
 
         return result;
@@ -479,7 +446,7 @@
     }
 
     // =========================================================================
-    // 4. ALL 8 VIDEO-GAME STAGES (Covering every topic in RTF Series 2)
+    // 4. ALL 8 VIDEO-GAME STAGES (Devanagari Hindi + English Speech)
     // =========================================================================
     const STAGES = [
       {
@@ -490,16 +457,16 @@
         color: "from-sky-400 to-blue-600",
         friend: "Ajas",
         introSpeech: [
-          { text: "Chalo Samanyu! Stage 1: L-Blends Island mein Ajas ke saath /bl/, /cl/, aur /sl/ words seekhein!", lang: "hi" }
+          { text: "चलो समन्यु! Stage 1: L-Blends Island में अजस के साथ bl, cl, और sl words सीखें!", lang: "hi" }
         ],
         tasks: [
           {
             type: "rhyme_find",
             title: "Find /bl/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Samanyu, pehle rhyme suno! Phir jo words", lang: "hi" },
+              { text: "समन्यु, पहले rhyme सुनो! फिर जो words", lang: "hi" },
               { text: "B-L, bl", lang: "en" },
-              { text: "se start hote hain, unpar click karo!", lang: "hi" }
+              { text: "से start होते हैं, उन पर click करो!", lang: "hi" }
             ],
             hintText: "Look for words starting with 'bl' like blue or blow!",
             rhymeLines: [
@@ -514,11 +481,11 @@
             type: "mcq_visual",
             title: "Which picture starts with /bl/?",
             promptSpeech: [
-              { text: "Ajas pooch raha hai: inmein se kaunsi picture", lang: "hi" },
+              { text: "अजस पूछ रहा है: इनमें से कौन सी picture", lang: "hi" },
               { text: "B-L, bl", lang: "en" },
-              { text: "sound se start hoti hai?", lang: "hi" }
+              { text: "sound से start होती है?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Dhyan se dekho! Plum 'pl' se hota hai. Blocks kis se hota hai?", lang: "hi" }],
+            hintSpeech: [{ text: "ध्यान से देखो! Plum 'pl' से होता है। Blocks किस से होता है?", lang: "hi" }],
             options: [
               { id: "plum", label: "Plum", icon: "🍑", correct: false },
               { id: "blocks", label: "Blocks", icon: "🧱", correct: true },
@@ -529,7 +496,7 @@
             type: "match_pairs",
             title: "Match /cl/ Words to Pictures!",
             promptSpeech: [
-              { text: "Pehle left side ke word par click karo, phir right side ki sahi picture par click karo!", lang: "hi" }
+              { text: "पहले left side के word पर click करो, फिर right side की सही picture पर click करो!", lang: "hi" }
             ],
             pairs: [
               { id: "clap", left: "clap", rightIcon: "👏", rightLabel: "Clapping" },
@@ -542,7 +509,7 @@
             type: "match_pairs",
             title: "Match /sl/ Words to Pictures!",
             promptSpeech: [
-              { text: "Ab /sl/ words ko unki pictures se match karo Samanyu!", lang: "hi" }
+              { text: "अब sl words को उनकी pictures से match करो समन्यु!", lang: "hi" }
             ],
             pairs: [
               { id: "slow", left: "slow", rightIcon: "🐢", rightLabel: "Slow Turtle" },
@@ -555,11 +522,11 @@
             type: "mcq_blend",
             title: "Pick the Beginning Blend!",
             promptSpeech: [
-              { text: "Yeh picture dekho —", lang: "hi" },
+              { text: "यह picture देखो —", lang: "hi" },
               { text: "Slippers!", lang: "en" },
-              { text: "Iska starting blend kaunsa hai?", lang: "hi" }
+              { text: "इसका starting blend कौन सा है?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Bolo: s-l-ippers! Kaunsa sound aaya?", lang: "hi" }],
+            hintSpeech: [{ text: "बोलो: s-l-ippers! कौन सा sound आया?", lang: "hi" }],
             picture: "🩴",
             wordMask: "__ippers",
             options: [
@@ -578,16 +545,16 @@
         color: "from-emerald-400 to-green-600",
         friend: "Piku",
         introSpeech: [
-          { text: "Wah Samanyu! Stage 2 mein Piku ke saath /fl/, /gl/, /pl/ aur Word Search puzzle khelenge!", lang: "hi" }
+          { text: "वाह समन्यु! Stage 2 में पीकू के साथ fl, gl, pl और Word Search puzzle खेलेंगे!", lang: "hi" }
         ],
         tasks: [
           {
             type: "rhyme_find",
             title: "Find /fl/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Rhyme dhyan se suno aur saare", lang: "hi" },
+              { text: "Rhyme ध्यान से सुनो और सारे", lang: "hi" },
               { text: "F-L, fl", lang: "en" },
-              { text: "words par click karo!", lang: "hi" }
+              { text: "words पर click करो!", lang: "hi" }
             ],
             hintText: "Look for words starting with 'fl' like flag, flower, fly!",
             rhymeLines: [
@@ -602,9 +569,9 @@
             type: "rhyme_find",
             title: "Find /gl/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Ab", lang: "hi" },
+              { text: "अब", lang: "hi" },
               { text: "G-L, gl", lang: "en" },
-              { text: "se shuru hone wale words dhoondho!", lang: "hi" }
+              { text: "से शुरू होने वाले words ढूंढो!", lang: "hi" }
             ],
             hintText: "Look for words starting with 'gl' like glove, glide, globe, glow!",
             rhymeLines: [
@@ -619,7 +586,7 @@
             type: "spinner_game",
             title: "Blend Spinner Game!",
             promptSpeech: [
-              { text: "Spin button dabao, phir jo blend aaye uski sahi picture par click karo!", lang: "hi" }
+              { text: "Spin button दबाओ, फिर जो blend आए उसकी सही picture पर click करो!", lang: "hi" }
             ],
             rounds: [
               { blend: "fl", options: [{ id: "flag", label: "Flag", icon: "🚩", ok: true }, { id: "cat", label: "Cat", icon: "🐱", ok: false }] },
@@ -631,7 +598,7 @@
             type: "sentence_blend",
             title: "Click the Blend Word in Each Sentence!",
             promptSpeech: [
-              { text: "Sentence suno aur usmein jo /bl/, /cl/, ya /pl/ word hai uspar click karo!", lang: "hi" }
+              { text: "Sentence सुनो और उसमें जो bl, cl, या pl word है उस पर click करो!", lang: "hi" }
             ],
             sentences: [
               { text: "I like to blow bubbles.", target: "blow" },
@@ -645,7 +612,7 @@
             type: "word_search",
             title: "Crossword Word Search! (Page 18)",
             promptSpeech: [
-              { text: "Piku ke saath Word Search khelo! Kisi bhi word ke pehle aur aakhri letter par click karo!", lang: "hi" }
+              { text: "पीकू के साथ Word Search खेलो! किसी भी word के पहले और आखिरी letter पर click करो!", lang: "hi" }
             ],
             grid: [
               ['d','a','b','l','o','w'],
@@ -674,16 +641,16 @@
         color: "from-orange-400 to-red-500",
         friend: "Ridhan",
         introSpeech: [
-          { text: "Superb Samanyu! Stage 3 mein Ridhan ke saath /br/, /cr/, aur /dr/ words seekhte hain!", lang: "hi" }
+          { text: "Superb समन्यु! Stage 3 में रिधान के साथ br, cr, और dr words सीखते हैं!", lang: "hi" }
         ],
         tasks: [
           {
             type: "rhyme_find",
             title: "Find /br/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Rhyme suno aur saare", lang: "hi" },
+              { text: "Rhyme सुनो और सारे", lang: "hi" },
               { text: "B-R, br", lang: "en" },
-              { text: "words par click karo!", lang: "hi" }
+              { text: "words पर click करो!", lang: "hi" }
             ],
             hintText: "Look for brick, brush, bread, bristly, broom!",
             rhymeLines: [
@@ -698,9 +665,9 @@
             type: "rhyme_find",
             title: "Find /cr/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Ab", lang: "hi" },
+              { text: "अब", lang: "hi" },
               { text: "C-R, cr", lang: "en" },
-              { text: "words par click karo!", lang: "hi" }
+              { text: "words पर click करो!", lang: "hi" }
             ],
             hintText: "Look for crab, crib, crop, cry, crawled!",
             rhymeLines: [
@@ -715,9 +682,9 @@
             type: "rhyme_find",
             title: "Find /dr/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Ab", lang: "hi" },
+              { text: "अब", lang: "hi" },
               { text: "D-R, dr", lang: "en" },
-              { text: "words par click karo!", lang: "hi" }
+              { text: "words पर click करो!", lang: "hi" }
             ],
             hintText: "Look for dress, drum, drop, dry!",
             rhymeLines: [
@@ -732,11 +699,11 @@
             type: "mcq_blend",
             title: "Pick the Blend for Dragon!",
             promptSpeech: [
-              { text: "Ridhan ne dekha ek", lang: "hi" },
+              { text: "रिधान ने देखा एक", lang: "hi" },
               { text: "Dragon!", lang: "en" },
-              { text: "Dragon kis blend se start hota hai?", lang: "hi" }
+              { text: "Dragon किस blend से start होता है?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "D-r-agon! Suno: 'dr'!", lang: "hi" }],
+            hintSpeech: [{ text: "D-r-agon! सुनो: 'dr'!", lang: "hi" }],
             picture: "🐉",
             wordMask: "__agon",
             options: [
@@ -749,11 +716,11 @@
             type: "mcq_blend",
             title: "Pick the Blend for Crayon!",
             promptSpeech: [
-              { text: "Yeh hai", lang: "hi" },
+              { text: "यह है", lang: "hi" },
               { text: "Crayon!", lang: "en" },
-              { text: "Sahi starting blend chuno!", lang: "hi" }
+              { text: "सही starting blend चुनो!", lang: "hi" }
             ],
-            hintSpeech: [{ text: "C-r-ayon! 'cr' par click karo!", lang: "hi" }],
+            hintSpeech: [{ text: "C-r-ayon! 'cr' पर click करो!", lang: "hi" }],
             picture: "🖍️",
             wordMask: "__ayon",
             options: [
@@ -772,16 +739,16 @@
         color: "from-violet-400 to-purple-600",
         friend: "Ajas",
         introSpeech: [
-          { text: "Chalo Samanyu! Stage 4 mein /fr/, /gr/, aur /tr/ words ka challenge poora karein!", lang: "hi" }
+          { text: "चलो समन्यु! Stage 4 में fr, gr, और tr words का challenge पूरा करें!", lang: "hi" }
         ],
         tasks: [
           {
             type: "rhyme_find",
             title: "Find /fr/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Is rhyme mein", lang: "hi" },
+              { text: "इस rhyme में", lang: "hi" },
               { text: "F-R, fr", lang: "en" },
-              { text: "wale words par click karo!", lang: "hi" }
+              { text: "वाले words पर click करो!", lang: "hi" }
             ],
             hintText: "Look for frog, from, fruit, fries, friends!",
             rhymeLines: [
@@ -796,9 +763,9 @@
             type: "rhyme_find",
             title: "Find /gr/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Ab", lang: "hi" },
+              { text: "अब", lang: "hi" },
               { text: "G-R, gr", lang: "en" },
-              { text: "wale words dhoondho!", lang: "hi" }
+              { text: "वाले words ढूंढो!", lang: "hi" }
             ],
             hintText: "Look for grapes, grow, green, grass, granny, grip, grey!",
             rhymeLines: [
@@ -813,9 +780,9 @@
             type: "rhyme_find",
             title: "Find /tr/ words in the Rhyme!",
             promptSpeech: [
-              { text: "Ab", lang: "hi" },
+              { text: "अब", lang: "hi" },
               { text: "T-R, tr", lang: "en" },
-              { text: "wale words par click karo!", lang: "hi" }
+              { text: "वाले words पर click करो!", lang: "hi" }
             ],
             hintText: "Look for train, truck, tree, trunk, trip!",
             rhymeLines: [
@@ -830,7 +797,7 @@
             type: "match_pairs",
             title: "Match the Blend to the Picture!",
             promptSpeech: [
-              { text: "Left ke blend ko right ki picture se match karo Samanyu!", lang: "hi" }
+              { text: "Left के blend को right की picture से match करो समन्यु!", lang: "hi" }
             ],
             pairs: [
               { id: "fr", left: "fr", rightIcon: "🐸", rightLabel: "Frog" },
@@ -850,16 +817,16 @@
         color: "from-pink-400 to-rose-600",
         friend: "Piku",
         introSpeech: [
-          { text: "Ab aaya Maths aur Comparison ka maza! Piku ke saath Thick-Thin, Long-Short, aur More-Less khelo!", lang: "hi" }
+          { text: "अब आया Maths और Comparison का मज़ा! पीकू के साथ Thick-Thin, Long-Short, और More-Less खेलो!", lang: "hi" }
         ],
         tasks: [
           {
             type: "mcq_svg",
-            title: "Which Log is THIN? (Patla)",
+            title: "Which Log is THIN? (पतला)",
             promptSpeech: [
-              { text: "Samanyu, in dono lakdiyon mein se kaunsi THIN yaani patli hai? Uspar click karo!", lang: "hi" }
+              { text: "समन्यु, इन दोनों लकड़ियों में से कौन सी THIN यानी पतली है? उस पर click करो!", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Thick matlab mota, Thin matlab patla! Patli wali log par click karo.", lang: "hi" }],
+            hintSpeech: [{ text: "Thick मतलब मोटा, Thin मतलब पतला! पतली वाली log पर click करो।", lang: "hi" }],
             options: [
               { id: "thin", label: "Thin Log", svg: () => SVG.log(true), correct: true },
               { id: "thick", label: "Thick Log", svg: () => SVG.log(false), correct: false }
@@ -867,11 +834,11 @@
           },
           {
             type: "mcq_svg",
-            title: "Which Candle is THIN? (Patli)",
+            title: "Which Candle is THIN? (पतली)",
             promptSpeech: [
-              { text: "In dono candles mein se THIN yaani patli candle kaunsi hai?", lang: "hi" }
+              { text: "इन दोनों candles में से THIN यानी पतली candle कौन सी है?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Patli pink stick wali candle dekho!", lang: "hi" }],
+            hintSpeech: [{ text: "पतली pink stick वाली candle देखो!", lang: "hi" }],
             options: [
               { id: "thick", label: "Jar Candle", svg: () => SVG.candle(false), correct: false },
               { id: "thin", label: "Thin Candle", svg: () => SVG.candle(true), correct: true }
@@ -879,11 +846,11 @@
           },
           {
             type: "mcq_svg",
-            title: "Which Ruler is the LONGEST? (Sabse Lamba)",
+            title: "Which Ruler is the LONGEST? (सबसे लंबा)",
             promptSpeech: [
-              { text: "Teeno scales ko dekho! Sabse lamba — LONGEST — kaunsa hai?", lang: "hi" }
+              { text: "तीनों scales को देखो! सबसे लंबा — LONGEST — कौन सा है?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Jo sabse door tak jaata hai, woh Longest hai!", lang: "hi" }],
+            hintSpeech: [{ text: "जो सबसे दूर तक जाता है, वह Longest है!", lang: "hi" }],
             options: [
               { id: "med", label: "Medium Ruler", svg: () => SVG.rulerGroup('med'), correct: false },
               { id: "long", label: "Longest Ruler", svg: () => SVG.rulerGroup('long'), correct: true },
@@ -892,11 +859,11 @@
           },
           {
             type: "mcq_svg",
-            title: "Which Snake is the SHORTEST? (Sabse Chhota)",
+            title: "Which Snake is the SHORTEST? (सबसे छोटा)",
             promptSpeech: [
-              { text: "Teeno snakes mein se sabse chhota — SHORTEST — kaunsa hai?", lang: "hi" }
+              { text: "तीनों snakes में से सबसे छोटा — SHORTEST — कौन सा है?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Sabse chhoti lambai wala snake dhoondho!", lang: "hi" }],
+            hintSpeech: [{ text: "सबसे छोटी लंबाई वाला snake ढूंढो!", lang: "hi" }],
             options: [
               { id: "short", label: "Shortest Snake", svg: () => SVG.snakeGroup('short'), correct: true },
               { id: "med", label: "Medium Snake", svg: () => SVG.snakeGroup('med'), correct: false },
@@ -905,11 +872,11 @@
           },
           {
             type: "mcq_visual",
-            title: "Which group has LESS? (Kam)",
+            title: "Which group has LESS? (कम)",
             promptSpeech: [
-              { text: "Dhyan se gino Samanyu! Kis box mein LESS yaani KAM pears hain?", lang: "hi" }
+              { text: "ध्यान से गिनो समन्यु! किस box में LESS यानी कम pears हैं?", lang: "hi" }
             ],
-            hintSpeech: [{ text: "Left mein 5 pears hain, right mein sirf 2! Kaunsa kam hai?", lang: "hi" }],
+            hintSpeech: [{ text: "Left में 5 pears हैं, right में सिर्फ़ 2! कौन सा कम है?", lang: "hi" }],
             options: [
               { id: "five", label: "5 Pears", icon: "🍐🍐🍐🍐🍐", correct: false },
               { id: "two", label: "2 Pears", icon: "🍐🍐", correct: true }
@@ -917,11 +884,11 @@
           },
           {
             type: "mcq_visual",
-            title: "Which group has LESS Mangoes? (Kam Aam)",
+            title: "Which group has LESS Mangoes? (कम आम)",
             promptSpeech: [
-              { text: "Kis box mein LESS yaani KAM mangoes hain? Count karke batao!", lang: "hi" }
+              { text: "किस box में LESS यानी कम mangoes हैं? Count करके बताओ!", lang: "hi" }
             ],
-            hintSpeech: [{ text: "3 chhota hota hai ya 6? 3 mangoes kam hain!", lang: "hi" }],
+            hintSpeech: [{ text: "3 छोटा होता है या 6? 3 mangoes कम हैं!", lang: "hi" }],
             options: [
               { id: "three", label: "3 Mangoes", icon: "🥭🥭🥭", correct: true },
               { id: "six", label: "6 Mangoes", icon: "🥭🥭🥭🥭🥭🥭", correct: false }
@@ -931,7 +898,7 @@
             type: "one_and_many",
             title: "One and Many Apples! (Page 26)",
             promptSpeech: [
-              { text: "Pehli basket mein ONE apple hai. Dusri basket par click karke MANY apples bharo!", lang: "hi" }
+              { text: "पहली basket में ONE apple है। दूसरी basket पर click करके MANY apples भरो!", lang: "hi" }
             ]
           }
         ]
@@ -944,18 +911,18 @@
         color: "from-amber-400 to-orange-500",
         friend: "Ridhan",
         introSpeech: [
-          { text: "Stage 6 mein Ridhan ke saath Hot-Cold, In-Out, aur Primary Colours ki masti hogi!", lang: "hi" }
+          { text: "Stage 6 में रिधान के साथ Hot-Cold, In-Out, और Primary Colours की मस्ती होगी!", lang: "hi" }
         ],
         tasks: [
           {
             type: "sort_buckets",
             title: "Sort HOT and COLD Things! (Pages 23 & 28)",
             promptSpeech: [
-              { text: "Har cheez par click karo aur use HOT yaani garam, ya COLD yaani thande box mein daalo!", lang: "hi" }
+              { text: "हर चीज़ पर click करो और उसे HOT यानी गरम, या COLD यानी ठंडे box में डालो!", lang: "hi" }
             ],
             buckets: [
-              { id: "hot", label: "HOT 🔥 (Garam)", color: "bg-red-100 border-red-400 text-red-800" },
-              { id: "cold", label: "COLD ❄️ (Thanda)", color: "bg-sky-100 border-sky-400 text-sky-800" }
+              { id: "hot", label: "HOT 🔥 (गरम)", color: "bg-red-100 border-red-400 text-red-800" },
+              { id: "cold", label: "COLD ❄️ (ठंडा)", color: "bg-sky-100 border-sky-400 text-sky-800" }
             ],
             items: [
               { id: "sun", label: "Sun", icon: "☀️", bucket: "hot" },
@@ -970,14 +937,14 @@
             type: "in_and_out",
             title: "In and Out Colouring! (Page 24)",
             promptSpeech: [
-              { text: "Square ke ANDAR wali cheezon ko BLUE colour karo, aur BAHAR wali cheezon ko ORANGE colour karo!", lang: "hi" }
+              { text: "Square के अंदर वाली चीज़ों को BLUE colour करो, और बाहर वाली चीज़ों को ORANGE colour करो!", lang: "hi" }
             ]
           },
           {
             type: "primary_colours",
             title: "Primary Colours Painting! (Page 27)",
             promptSpeech: [
-              { text: "Colour chuno aur sahi picture ko paint karo: Sun ko Yellow, Whale ko Blue, aur Cherry ko Red!", lang: "hi" }
+              { text: "Colour चुनो और सही picture को paint करो: Sun को Yellow, Whale को Blue, और Cherry को Red!", lang: "hi" }
             ]
           }
         ]
@@ -990,14 +957,14 @@
         color: "from-teal-400 to-cyan-600",
         friend: "Ajas",
         introSpeech: [
-          { text: "Stage 7 mein Ajas ke saath Fruits ke cut parts aur Kitchen Tools ko match karein!", lang: "hi" }
+          { text: "Stage 7 में अजस के साथ Fruits के cut parts और Kitchen Tools को match करें!", lang: "hi" }
         ],
         tasks: [
           {
             type: "match_pairs",
             title: "Match Whole Fruit to its Cut Part! (Page 30)",
             promptSpeech: [
-              { text: "Poore fruit ko uske kate hue tukde se match karo Samanyu!", lang: "hi" }
+              { text: "पूरे fruit को उसके कटे हुए टुकड़े से match करो समन्यु!", lang: "hi" }
             ],
             pairs: [
               { id: "watermelon", left: "🍉 Whole Watermelon", rightIcon: "🍉", rightLabel: "Red Slice" },
@@ -1010,14 +977,14 @@
             type: "match_pairs",
             title: "Match Kitchen Tools with Uses! (Page 32)",
             promptSpeech: [
-              { text: "Kitchen tool ko uske kaam se match karo! Pehle tool par click karo, phir uske use par!", lang: "hi" }
+              { text: "Kitchen tool को उसके काम से match करो! पहले tool पर click करो, फिर उसके use पर!", lang: "hi" }
             ],
             pairs: [
-              { id: "grater", left: "🧀 Grater (Kaddukas)", rightIcon: "🥒", rightLabel: "Grating Cucumber" },
-              { id: "whisk", left: "🥣 Whisk (Fentne wala)", rightIcon: "🥚", rightLabel: "Whisking Egg" },
-              { id: "peeler", left: "🔪 Peeler (Chheelna)", rightIcon: "🥕", rightLabel: "Peeling Carrot" },
-              { id: "knife", left: "🔪 Knife (Chaku)", rightIcon: "🧅", rightLabel: "Chopping Onion" },
-              { id: "bowl", left: "🥣 Bowl (Katora)", rightIcon: "🥗", rightLabel: "Holding Salad" }
+              { id: "grater", left: "🧀 Grater (कद्दूकस)", rightIcon: "🥒", rightLabel: "Grating Cucumber" },
+              { id: "whisk", left: "🥣 Whisk (फेंटने वाला)", rightIcon: "🥚", rightLabel: "Whisking Egg" },
+              { id: "peeler", left: "🔪 Peeler (छीलना)", rightIcon: "🥕", rightLabel: "Peeling Carrot" },
+              { id: "knife", left: "🔪 Knife (चाकू)", rightIcon: "🧅", rightLabel: "Chopping Onion" },
+              { id: "bowl", left: "🥣 Bowl (कटोरा)", rightIcon: "🥗", rightLabel: "Holding Salad" }
             ]
           }
         ]
@@ -1030,14 +997,14 @@
         color: "from-yellow-400 to-amber-600",
         friend: "Piku, Ridhan & Ajas",
         introSpeech: [
-          { text: "Grand Finale Stage 8! Piku, Ridhan aur Ajas sab saath hain. Chalo Farm to Feast aur Corn Chaat banayein!", lang: "hi" }
+          { text: "Grand Finale Stage 8! पीकू, रिधान और अजस सब साथ हैं। चलो Farm to Feast और Corn Chaat बनाएं!", lang: "hi" }
         ],
         tasks: [
           {
             type: "sequence_order",
             title: "Life Cycle of a Plant (1 to 4) (Page 35)",
             promptSpeech: [
-              { text: "Paudha kaise badhta hai? Step 1 se Step 4 tak sahi order mein click karo!", lang: "hi" }
+              { text: "पौधा कैसे बढ़ता है? Step 1 से Step 4 तक सही order में click करो!", lang: "hi" }
             ],
             steps: [
               { step: 1, label: "Seed sprouts tiny root", icon: "🫘" },
@@ -1050,7 +1017,7 @@
             type: "sequence_order",
             title: "Fruits & Veggies: Market to Table (1 to 4) (Page 33)",
             promptSpeech: [
-              { text: "Sabzi aur fal khane se pehle kya karte hain? Step 1 se 4 tak order mein click karo!", lang: "hi" }
+              { text: "सब्ज़ी और फल खाने से पहले क्या करते हैं? Step 1 से 4 तक order में click करो!", lang: "hi" }
             ],
             steps: [
               { step: 1, label: "Buy fresh veggies at market", icon: "🏪" },
@@ -1063,7 +1030,7 @@
             type: "sequence_order",
             title: "Farm to Table Story (1 to 6) (Page 37)",
             promptSpeech: [
-              { text: "Khet se khana ghar tak kaise aata hai? 1 se 6 tak sahi order mein click karo!", lang: "hi" }
+              { text: "खेत से खाना घर तक कैसे आता है? 1 से 6 तक सही order में click करो!", lang: "hi" }
             ],
             steps: [
               { step: 1, label: "1. Farmer plants seeds", icon: "👨‍🌾" },
@@ -1078,7 +1045,7 @@
             type: "sort_buckets",
             title: "Healthy Food vs Treat Food (Page 38)",
             promptSpeech: [
-              { text: "Kaunsa khana roz khane wala HEALTHY food hai, aur kaunsa kabhi-kabhi khane wala TREAT food? Sort karo!", lang: "hi" }
+              { text: "कौन सा खाना रोज़ खाने वाला HEALTHY food है, और कौन सा कभी-कभी खाने वाला TREAT food? Sort करो!", lang: "hi" }
             ],
             buckets: [
               { id: "healthy", label: "Healthy Food 🥦🥛", color: "bg-emerald-100 border-emerald-500 text-emerald-900" },
@@ -1097,7 +1064,7 @@
             type: "corn_chaat",
             title: "Fireless Cooking: Make Corn Chaat! (Page 36)",
             promptSpeech: [
-              { text: "Yummy time! Ridhan aur Piku ko bhook lagi hai. Saare ingredients par click karke bowl mein daalo aur Corn Chaat banao!", lang: "hi" }
+              { text: "Yummy time! रिधान और पीकू को भूख लगी है। सारे ingredients पर click करके bowl में डालो और Corn Chaat बनाओ!", lang: "hi" }
             ]
           }
         ]
@@ -1203,7 +1170,7 @@
           <span class="inline-block bg-amber-200 text-amber-900 font-bold px-4 py-1 rounded-full text-sm mb-3">Ready to Fly 1 • Theme 2</span>
           <h1 class="text-3xl sm:text-5xl font-bold text-sky-700 mb-3">Samanyu's Farm to Feast Adventure! 🌟</h1>
           <p class="text-slate-700 text-lg sm:text-xl mb-6 font-semibold">
-            Hi Samanyu! Tumhare dost <b>Piku</b>, <b>Ridhan</b> aur <b>Ajas</b> tumhara wait kar rahe hain! <br/>
+            Hi Samanyu! तुम्हारे दोस्त <b>पीकू</b>, <b>रिधान</b> और <b>अजस</b> तुम्हारा इंतज़ार कर रहे हैं! <br/>
             Click <b>PLAY</b> to start the audio &amp; unlock your video game stages!
           </p>
           <button id="btn-start-game" class="btn-3d bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-display text-2xl sm:text-3xl px-10 py-4 rounded-2xl shadow-[0_6px_0_#047857] animate-float">
@@ -1215,7 +1182,7 @@
         AudioEngine.init();
         AudioEngine.sfxWin();
         AudioEngine.speak([
-          { text: "Namaste Samanyu! Chalo Piku, Ridhan aur Ajas ke saath game khelte hain! Apni stage chuno!", lang: "hi" }
+          { text: "नमस्ते समन्यु! चलो पीकू, रिधान और अजस के साथ game खेलते हैं! अपनी stage चुनो!", lang: "hi" }
         ]);
         renderMap();
       });
@@ -1249,10 +1216,10 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
               <h2 class="text-2xl sm:text-3xl font-bold text-sky-800">🗺️ Adventure Map — Choose a Stage!</h2>
-              <p class="text-slate-600 font-semibold">Har stage complete karke 3 Stars ⭐⭐⭐ jeeto!</p>
+              <p class="text-slate-600 font-semibold">हर stage complete करके 3 Stars ⭐⭐⭐ जीतो!</p>
             </div>
             <button id="btn-map-speak" class="btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-4 py-2 rounded-xl shadow-[0_4px_0_#b45309]">
-              🔊 Suno / Listen
+              🔊 सुनो / Listen
             </button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1262,7 +1229,7 @@
       `;
 
       document.getElementById('btn-map-speak').addEventListener('click', () => {
-        AudioEngine.speak([{ text: "Samanyu, kisi bhi open stage par click karo aur khelna shuru karo!", lang: "hi" }]);
+        AudioEngine.speak([{ text: "समन्यु, किसी भी open stage पर click करो और खेलना शुरू करो!", lang: "hi" }]);
       });
       document.querySelectorAll('.stage-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1339,7 +1306,7 @@
         AudioEngine.speak(task.promptSpeech);
       }
 
-      applyThinkingLock(1200, "👂 Pehle dhyan se suno Samanyu... Phir click karo!", false);
+      applyThinkingLock(1200, "👂 पहले ध्यान से सुनो समन्यु... फिर click करो!", false);
       setTimeout(() => {
         const fb = document.getElementById('feedback-banner');
         if (fb && !fb.textContent.includes('🎉') && taskAttempts === 0) fb.classList.add('hidden');
@@ -1415,7 +1382,7 @@
             document.getElementById('rhyme-count').textContent = foundCount;
             if (foundCount === totalTargets) {
               stageScore += Math.max(1, 3 - taskAttempts);
-              showSuccessBanner("Shabaash Samanyu! Saare words mil gaye!", nextTask);
+              showSuccessBanner("शाबाश समन्यु! सारे words मिल गए!", nextTask);
             }
           } else {
             taskAttempts++;
@@ -1423,11 +1390,11 @@
             chip.classList.add('wrong-flash', 'animate-shake');
             setTimeout(() => chip.classList.remove('wrong-flash', 'animate-shake'), 600);
             AudioEngine.speak([
-              { text: `Nahi Samanyu, ${w.clean} toh`, lang: "hi" },
+              { text: `नहीं समन्यु, ${w.clean} तो`, lang: "hi" },
               { text: task.targetPrefix.split('').join('-'), lang: "en" },
-              { text: "se start nahi hota! Dhyan se dekho!", lang: "hi" }
+              { text: "से start नहीं होता! ध्यान से देखो!", lang: "hi" }
             ]);
-            applyThinkingLock(2200, `⏳ Ruko aur socho! ${task.hintText}`, true);
+            applyThinkingLock(2200, `⏳ रुको और सोचो! ${task.hintText}`, true);
           }
         });
       });
@@ -1439,7 +1406,7 @@
       if (opt.correct) {
         btn.classList.add('ring-4', 'ring-emerald-500', 'bg-emerald-50');
         stageScore += Math.max(1, 3 - taskAttempts);
-        showSuccessBanner(`Wah Samanyu! "${opt.label}" bilkul sahi hai!`, nextTask);
+        showSuccessBanner(`वाह समन्यु! "${opt.label}" बिल्कुल सही है!`, nextTask);
       } else {
         taskAttempts++;
         AudioEngine.sfxWrong();
@@ -1447,11 +1414,11 @@
         if (taskAttempts >= 2) {
           const rightBtn = allBtns.find(b => b.dataset.correct === 'true');
           if (rightBtn) rightBtn.classList.add('ring-4', 'ring-amber-400', 'bg-amber-50');
-          AudioEngine.speak([{ text: "Koi baat nahi Samanyu! Yellow box mein sahi answer dekho aur uspar click karo!", lang: "hi" }]);
-          applyThinkingLock(2000, "💡 Yellow highlighted option dekho aur click karo!", true);
+          AudioEngine.speak([{ text: "कोई बात नहीं समन्यु! Yellow box में सही answer देखो और उस पर click करो!", lang: "hi" }]);
+          applyThinkingLock(2000, "💡 Yellow highlighted option देखो और click करो!", true);
         } else {
           if (task.hintSpeech) AudioEngine.speak(task.hintSpeech);
-          applyThinkingLock(2600, "⏳ Ruko! Hit and trial nahi — pehle hint suno aur socho!", true);
+          applyThinkingLock(2600, "⏳ रुको! Hit and trial नहीं — पहले hint सुनो और सोचो!", true);
         }
       }
     }
@@ -1552,7 +1519,7 @@
           const rid = btn.getAttribute('data-rid');
           if (matchedIds.has(rid)) return;
           if (!selectedLeft) {
-            AudioEngine.speak([{ text: "Pehle left side se ek word chuno Samanyu!", lang: "hi" }]);
+            AudioEngine.speak([{ text: "पहले left side से एक word चुनो समन्यु!", lang: "hi" }]);
             return;
           }
           if (selectedLeft === rid) {
@@ -1564,15 +1531,15 @@
             selectedLeft = null;
             if (matchedIds.size === task.pairs.length) {
               stageScore += Math.max(1, 3 - taskAttempts);
-              showSuccessBanner("Zabardast! Sabhi pairs match ho gaye!", nextTask);
+              showSuccessBanner("ज़बरदस्त! सभी pairs match हो गए!", nextTask);
             }
           } else {
             taskAttempts++;
             AudioEngine.sfxWrong();
             btn.classList.add('animate-shake');
             setTimeout(() => btn.classList.remove('animate-shake'), 500);
-            AudioEngine.speak([{ text: "Oops! Yeh match nahi hai. Dhyan se socho!", lang: "hi" }]);
-            applyThinkingLock(2000, "⏳ Ruko! Dhyan se dekh kar match karo!", true);
+            AudioEngine.speak([{ text: "Oops! यह match नहीं है। ध्यान से सोचो!", lang: "hi" }]);
+            applyThinkingLock(2000, "⏳ रुको! ध्यान से देख कर match करो!", true);
           }
         });
       });
@@ -1615,9 +1582,9 @@
             document.getElementById('spin-text').textContent = round.blend;
             document.getElementById('spin-options').classList.remove('hidden');
             AudioEngine.speak([
-              { text: "Blend aaya hai", lang: "hi" },
+              { text: "Blend आया है", lang: "hi" },
               { text: AudioEngine.blendPhonetic(round.blend), lang: "en", prolong: true },
-              { text: "Ab sahi picture chuno!", lang: "hi" }
+              { text: "अब सही picture चुनो!", lang: "hi" }
             ]);
           }, 700);
         });
@@ -1637,7 +1604,7 @@
             } else {
               taskAttempts++;
               AudioEngine.sfxWrong();
-              applyThinkingLock(2000, "⏳ Nahi! Blend ki awaaz suno aur dobara try karo!", true);
+              applyThinkingLock(2000, "⏳ नहीं! Blend की आवाज़ सुनो और दोबारा try करो!", true);
             }
           });
         });
@@ -1679,7 +1646,7 @@
               AudioEngine.sfxWrong();
               el.classList.add('wrong-flash');
               setTimeout(() => el.classList.remove('wrong-flash'), 500);
-              applyThinkingLock(2000, "⏳ Yeh /bl/, /cl/, ya /pl/ word nahi hai! Dhyan se dekho!", true);
+              applyThinkingLock(2000, "⏳ यह bl, cl, या pl word नहीं है! ध्यान से देखो!", true);
             }
           });
         });
@@ -1749,7 +1716,7 @@
             } else {
               taskAttempts++;
               AudioEngine.sfxWrong();
-              applyThinkingLock(1800, "⏳ Pehle word ke first letter par click karo, phir last letter par!", true);
+              applyThinkingLock(1800, "⏳ पहले word के first letter पर click करो, फिर last letter पर!", true);
             }
           }
         });
@@ -1783,7 +1750,7 @@
         document.getElementById('many-cnt').textContent = count;
         if (count >= 5) {
           stageScore += 3;
-          showSuccessBanner("Yay! Ab basket mein MANY apples hain!", nextTask);
+          showSuccessBanner("Yay! अब basket में MANY apples हैं!", nextTask);
         }
       });
     }
@@ -1817,14 +1784,14 @@
               idx++;
               if (idx >= task.items.length) {
                 stageScore += Math.max(1, 3 - taskAttempts);
-                showSuccessBanner("Sab kuch bilkul sahi sort kiya Samanyu!", nextTask);
+                showSuccessBanner("सब कुछ बिल्कुल सही sort किया समन्यु!", nextTask);
               } else {
                 drawItem();
               }
             } else {
               taskAttempts++;
               AudioEngine.sfxWrong();
-              applyThinkingLock(2200, `⏳ Ruko! Socho — ${item.label} kis box mein jaayega?`, true);
+              applyThinkingLock(2200, `⏳ रुको! सोचो — ${item.label} किस box में जाएगा?`, true);
             }
           });
         });
@@ -1877,12 +1844,12 @@
               render();
               if (shapes.every(x => x.colored)) {
                 stageScore += Math.max(1, 3 - taskAttempts);
-                showSuccessBanner("Bahut sundar colouring Samanyu!", nextTask);
+                showSuccessBanner("बहुत सुंदर colouring समन्यु!", nextTask);
               }
             } else {
               taskAttempts++;
               AudioEngine.sfxWrong();
-              applyThinkingLock(2200, `⏳ Square ke ${sh.pos==='in'?'ANDAR Blue':'BAHAR Orange'} colour karna hai!`, true);
+              applyThinkingLock(2200, `⏳ Square के ${sh.pos==='in'?'अंदर Blue':'बाहर Orange'} colour करना है!`, true);
             }
           });
         });
@@ -1934,7 +1901,7 @@
             } else {
               taskAttempts++;
               AudioEngine.sfxWrong();
-              applyThinkingLock(2000, `⏳ ${it.label} ka sahi colour ${it.need.toUpperCase()} hai!`, true);
+              applyThinkingLock(2000, `⏳ ${it.label} का सही colour ${it.need.toUpperCase()} है!`, true);
             }
           });
         });
@@ -1980,7 +1947,7 @@
             } else {
               taskAttempts++;
               AudioEngine.sfxWrong();
-              applyThinkingLock(2000, `⏳ Ruko! Pehle Step ${nextStep} kya hoga? Dhyan se socho!`, true);
+              applyThinkingLock(2000, `⏳ रुको! पहले Step ${nextStep} क्या होगा? ध्यान से सोचो!`, true);
             }
           });
         });
@@ -2034,7 +2001,7 @@
         if (mixBtn) {
           mixBtn.addEventListener('click', () => {
             stageScore += 3;
-            AudioEngine.speak([{ text: "Yummy! Samanyu ne Ridhan, Piku aur Ajas ke liye tasty Corn Chaat bana di!", lang: "hi" }]);
+            AudioEngine.speak([{ text: "Yummy! समन्यु ने रिधान, पीकू और अजस के लिए tasty Corn Chaat बना दी!", lang: "hi" }]);
             showSuccessBanner("Yummy Corn Chaat is Ready! 🌽🥗", nextTask);
           });
         }
@@ -2059,7 +2026,7 @@
         ratingLabel = "Independent! 🌟🌟🌟 (Superstar!)";
       } else if (pct >= 40) {
         stars = 2;
-        ratingLabel = "Emerging! 🌟🌟 (Bahut Achha!)";
+        ratingLabel = "Emerging! 🌟🌟 (बहुत अच्छा!)";
       }
 
       const prev = gameState.starsByStage[currentStage.id] || 0;
@@ -2072,7 +2039,7 @@
       updateHUD();
 
       AudioEngine.speak([
-        { text: `Hurray Samanyu! Tumne Stage ${currentStage.id} poora kar liya! Tumhe mile ${stars} stars!`, lang: "hi" }
+        { text: `Hurray समन्यु! तुमने Stage ${currentStage.id} पूरा कर लिया! तुम्हें मिले ${stars} stars!`, lang: "hi" }
       ]);
 
       appEl.innerHTML = `
