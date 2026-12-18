@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Magic Quiz — Learn 24 Words Step by Step</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fffaf0;
+      --ink: #243043;
+      --muted: #5c6b80;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      font-family: 'Nunito', 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, #ffe8c8 0%, transparent 32%),
+        radial-gradient(circle at 90% 15%, #d6f5ff 0%, transparent 34%),
+        radial-gradient(circle at 82% 88%, #ffe0f0 0%, transparent 35%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .font-display {
+      font-family: 'Fredoka', 'Nunito', 'Inter', sans-serif;
+    }
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+    }
+    .card-soft {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #f0e6d2;
+      box-shadow: 0 10px 26px rgba(45, 55, 72, 0.08);
+    }
+    .letter-tile {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+    }
+    .letter-tile:active {
+      transform: translateY(3px) scale(0.97);
+    }
+    .letter-active {
+      transform: scale(1.18) translateY(-4px);
+      background-color: #ffe066 !important;
+      color: #1f2937 !important;
+      border-color: #f59e0b !important;
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-2deg); }
+      40% { transform: translateX(8px) rotate(2deg); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes hintPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); transform: scale(1); }
+      50% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0); transform: scale(1.08); }
+    }
+    .animate-wiggle {
+      animation: wiggle 0.42s ease;
+    }
+    .animate-pop {
+      animation: popIn 0.28s ease forwards;
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    .animate-hint {
+      animation: hintPulse 1.1s ease-in-out infinite;
+      border-color: #eab308 !important;
+      background-color: #fef08a !important;
+    }
+    .pic-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+      @media (prefers-reduced-motion: reduce) { .animate-float, .animate-hint { animation: none; } }
+  </style>
+</head>
+<body class="overflow-x-hidden">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#fffaf0]/90 border-b-2 border-[#f0e6d2]">
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <button id="btnHomeLogo" class="flex items-center gap-2 text-left group focus:outline-none">
+        <span class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition">
+          🌟
+        </span>
+        <div class="leading-tight">
+          <div class="font-display font-bold text-lg sm:text-xl text-slate-800">Word Magic</div>
+          <div class="text-[11px] sm:text-xs font-bold text-amber-700 hidden sm:block">24 Words • Easy Little Steps</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-900 font-display font-bold text-sm">
+          <span>⭐</span>
+          <span id="totalStarsLabel">0/28</span>
+        </div>
+        <button id="btnMuteToggle" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border-2 border-slate-200 hover:border-amber-300 flex items-center justify-center text-lg shadow-sm" title="Sound On/Off" aria-label="Toggle sound">
+          🔊
+        </button>
+        <button id="btnParentGuide" class="px-2.5 sm:px-3.5 py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-300 text-indigo-900 font-bold text-xs sm:text-sm flex items-center gap-1 shadow-sm" aria-label="Parent Guide and Voice Settings">
+          <span>🎧</span>
+          <span class="hidden sm:inline">Parent Tips &amp; Voice</span>
+          <span class="sm:hidden">Voice</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-5 py-5 sm:py-7 pb-16">
+    <!-- HOME VIEW -->
+    <section id="viewHome" class="animate-pop">
+      <div class="card-soft rounded-3xl p-5 sm:p-7 mb-6 flex flex-col md:flex-row items-center justify-between gap-5">
+        <div class="text-center md:text-left">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs mb-3">
+            🇮🇳 Indian English Audio • Made for Age 5
+          </span>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl text-slate-800 leading-tight mb-2">
+            Learn a few words at a time!
+          </h1>
+          <p class="text-slate-600 font-semibold text-sm sm:text-base max-w-xl mb-4">
+            We split all 24 worksheet words into <span class="text-orange-600 font-extrabold">7 tiny levels</span> of 3–4 words each.
+            In every level: <strong>1. Learn It</strong> → <strong>2. Pick Picture</strong> → <strong>3. Fill Letter</strong> (C_T → CA_ → _AT) → <strong>4. Spell It</strong>.
+          </p>
+          <div class="flex flex-wrap justify-center md:justify-start gap-2.5">
+            <button id="btnStartNext" class="btn-3d px-5 py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-display font-bold text-base shadow-[0_4px_0_#c2410c]">
+              ▶ Start Level 1
+            </button>
+            <button id="btnMixedQuiz" class="btn-3d px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-base shadow-[0_4px_0_#0369a1]">
+              🎲 Play All 24 Words
+            </button>
+            <button id="btnTricky" class="hidden btn-3d px-5 py-3 rounded-2xl bg-rose-400 hover:bg-rose-500 text-white font-display font-bold text-base shadow-[0_4px_0_#be123c]"></button>
+          </div>
+        </div>
+        <div class="flex-shrink-0 text-center bg-amber-50 border-2 border-amber-200 rounded-3xl p-4 w-full md:w-64">
+          <div class="text-sm font-bold text-amber-800 mb-1">Active Voice</div>
+          <div id="activeVoiceBadge" class="font-display font-semibold text-slate-800 text-sm truncate mb-2">
+            Finding Indian English voice...
+          </div>
+          <button id="btnTestVoiceHome" class="w-full py-2 px-3 rounded-xl bg-white border-2 border-amber-300 hover:bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5">
+            <span>🔊</span> Hear Sample Voice
+          </button>
+        </div>
+      </div>
+
+      <!-- Levels Grid -->
+      <div class="flex items-center justify-between mb-3 px-1">
+        <h2 class="font-display font-bold text-xl sm:text-2xl text-slate-800">Pick a Little Level</h2>
+        <button id="btnResetProgress" class="text-xs font-bold text-slate-500 hover:text-rose-600 underline">
+          Reset Stars
+        </button>
+      </div>
+      <div id="levelsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- LEVEL VIEW -->
+    <section id="viewLevel" class="hidden">
+      <!-- Level Nav Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <button id="btnBackHome" class="btn-3d px-3.5 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-slate-300 font-bold text-sm text-slate-700 shadow-sm">
+          ← All Levels
+        </button>
+        <div id="levelTitlePill" class="px-4 py-1.5 rounded-full font-display font-bold text-sm sm:text-base text-white shadow-sm">
+          Level 1
+        </div>
+      </div>
+
+      <!-- 4-Step Tabs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 mb-5">
+        <button data-mode="learn" class="mode-tab btn-3d py-2.5 sm:py-3 px-2 rounded-2xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1 border-2">
+          <span>👀</span>
+          <span>1. Learn</span>
+          <span id="badgeLearn" class="text-xs"></span>
+        </button>
+        <button data-mode="pick" class="mode-tab btn-3d py-2.5 sm:py-3 px-2 rounded-2xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1 border-2">
+          <span>🎯</span>
+          <span>2. Pick</span>
+          <span id="badgePick" class="text-xs"></span>
+        </button>
+        <button data-mode="fill" class="mode-tab btn-3d py-2.5 sm:py-3 px-2 rounded-2xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1 border-2">
+          <span>✏️</span>
+          <span>3. Fill</span>
+          <span id="badgeFill" class="text-xs"></span>
+        </button>
+        <button data-mode="spell" class="mode-tab btn-3d py-2.5 sm:py-3 px-2 rounded-2xl font-display font-bold text-xs sm:text-sm flex items-center justify-center gap-1 border-2">
+          <span>🧩</span>
+          <span>4. Spell</span>
+          <span id="badgeSpell" class="text-xs"></span>
+        </button>
+      </div>
+
+      <!-- Mode Stage Container -->
+      <div id="stageContainer" class="card-soft rounded-3xl p-4 sm:p-7 min-h-[420px] flex flex-col justify-between"></div>
+    </section>
+
+    <!-- MIXED 24-WORD QUIZ VIEW -->
+    <section id="viewMixed" class="hidden">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <button id="btnMixedBack" class="btn-3d px-3.5 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-slate-300 font-bold text-sm text-slate-700 shadow-sm">
+          ← All Levels
+        </button>
+        <div class="px-4 py-1.5 rounded-full bg-sky-500 text-white font-display font-bold text-sm sm:text-base shadow-sm">
+          🎲 Word Challenge
+        </div>
+      </div>
+      <div id="mixedContainer" class="card-soft rounded-3xl p-4 sm:p-7 min-h-[420px] flex flex-col justify-between"></div>
+    </section>
+  </main>
+
+  <!-- Parent Tips & Voice Settings Modal -->
+  <div id="parentModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border-2 border-amber-200 animate-pop">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 class="font-display font-bold text-2xl text-slate-800">🎧 Voice &amp; Parent Tips</h2>
+        <button id="btnCloseParentModal" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 flex items-center justify-center" aria-label="Close">
+          ✕
+        </button>
+      </div>
+
+      <!-- Voice Controls -->
+      <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 mb-5">
+        <div class="font-display font-bold text-base text-sky-900 mb-2">🇮🇳 Indian English Narration</div>
+        <label class="block text-xs font-bold text-slate-600 mb-1" for="voiceSelect">Choose Voice</label>
+        <select id="voiceSelect" class="w-full p-2.5 rounded-xl border-2 border-sky-200 bg-white text-sm font-semibold text-slate-800 mb-3"></select>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <label class="text-xs font-bold text-slate-600" for="speechRate">Speaking Speed</label>
+          <span id="speechRateLabel" class="text-xs font-extrabold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">0.82x (Gentle)</span>
+        </div>
+        <input id="speechRate" type="range" min="0.6" max="1.1" step="0.05" value="0.82" class="w-full accent-sky-500 mb-3" />
+        <button id="btnPreviewVoiceModal" class="btn-3d w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-sm shadow-[0_3px_0_#0369a1]">
+          🔊 Test Selected Voice
+        </button>
+        <p id="voiceNoteText" class="text-[11px] text-slate-500 font-semibold mt-2 leading-snug">
+          Uses your device's built-in English (India) speech voice when installed. On Chrome, Android, Windows, or macOS, look for voices marked "en-IN" or "India".
+        </p>
+      </div>
+
+      <!-- Teaching Tips -->
+      <div class="space-y-3 text-sm text-slate-700 font-semibold">
+        <div class="font-display font-bold text-lg text-slate-800">How to make these 24 words easy</div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+          <span class="font-extrabold text-amber-800">1. Only 1 level per day:</span> Doing 3–4 words takes just 5 minutes and keeps your child proud and eager for more.
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+          <span class="font-extrabold text-emerald-800">2. Spot the spelling twins:</span> Group similar patterns! Notice <strong>Cat / Cap / Cup / Car</strong> all start with <strong>C</strong>, <strong>Sun / Hut</strong> share <strong>-u-</strong>, and <strong>Ball / Tree / Book</strong> have double letters (ll, ee, oo).
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
+          <span class="font-extrabold text-rose-800">3. Gentle worksheet check:</span> On the worksheet photo, <strong>#10 is Boat</strong> (B-O-A-T, not Boot) and <strong>#12 is Balloon</strong> (two O's: B-A-L-L-O-O-N, not Ballon). Level 4 &amp; Level 7 give extra practice for those!
+        </div>
+        <div class="bg-violet-50 border border-violet-200 rounded-2xl p-3">
+          <span class="font-extrabold text-violet-800">4. Say, Clap, Write:</span> After finishing Step 3 on screen, ask your child to clap each syllable (<em>Ap-ple, Um-brel-la</em>) and write the word on paper once!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-800 text-white font-display font-bold text-sm shadow-xl"></div>
+
+  <script>
+    // Custom clean SVG illustrations for all 24 worksheet words so every image looks crisp on every device
+    const SVGS = {
+      cat: `<svg viewBox="0 0 120 120"><circle cx="60" cy="64" r="34" fill="#fbbf24" stroke="#92400e" stroke-width="4"/><polygon points="32,42 26,18 48,32" fill="#fbbf24" stroke="#92400e" stroke-width="4" stroke-linejoin="round"/><polygon points="88,42 94,18 72,32" fill="#fbbf24" stroke="#92400e" stroke-width="4" stroke-linejoin="round"/><polygon points="34,37 31,24 44,32" fill="#fda4af"/><polygon points="86,37 89,24 76,32" fill="#fda4af"/><circle cx="48" cy="58" r="5" fill="#1f2937"/><circle cx="72" cy="58" r="5" fill="#1f2937"/><polygon points="56,66 64,66 60,72" fill="#f43f5e"/><path d="M52,75 Q60,82 68,75" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round"/><path d="M22,64 L40,66 M22,72 L40,70 M98,64 L80,66 M98,72 L80,70" stroke="#92400e" stroke-width="3" stroke-linecap="round"/></svg>`,
+      cap: `<svg viewBox="0 0 120 120"><path d="M24,68 C24,38 42,26 60,26 C78,26 94,38 94,68 Z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="4"/><path d="M24,66 L98,66 C110,66 112,78 96,80 L24,80 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/><circle cx="59" cy="24" r="5" fill="#fbbf24" stroke="#1e3a8a" stroke-width="3"/><path d="M59,29 Q46,45 45,66" fill="none" stroke="#93c5fd" stroke-width="3"/><path d="M59,29 Q72,45 73,66" fill="none" stroke="#93c5fd" stroke-width="3"/></svg>`,
+      cup: `<svg viewBox="0 0 120 120"><path d="M26,44 L86,44 L80,88 C79,95 72,98 56,98 C40,98 33,95 32,88 Z" fill="#f87171" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/><path d="M84,52 C104,52 104,80 82,80" fill="none" stroke="#7f1d1d" stroke-width="6" stroke-linecap="round"/><path d="M84,52 C100,52 100,80 82,80" fill="none" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/><ellipse cx="56" cy="44" rx="30" ry="7" fill="#fee2e2" stroke="#7f1d1d" stroke-width="4"/><path d="M44,32 Q40,24 46,18 M60,30 Q56,22 62,16" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/></svg>`,
+      car: `<svg viewBox="0 0 120 120"><path d="M24,62 L34,38 C36,34 40,32 45,32 L76,32 C82,32 86,35 88,40 L96,62 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/><rect x="14" y="58" width="92" height="28" rx="10" fill="#f87171" stroke="#7f1d1d" stroke-width="4"/><polygon points="36,56 42,40 58,40 58,56" fill="#bae6fd" stroke="#7f1d1d" stroke-width="3"/><polygon points="63,56 63,40 80,40 87,56" fill="#bae6fd" stroke="#7f1d1d" stroke-width="3"/><circle cx="36" cy="86" r="12" fill="#334155" stroke="#0f172a" stroke-width="4"/><circle cx="36" cy="86" r="5" fill="#e2e8f0"/><circle cx="84" cy="86" r="12" fill="#334155" stroke="#0f172a" stroke-width="4"/><circle cx="84" cy="86" r="5" fill="#e2e8f0"/><circle cx="99" cy="68" r="4" fill="#fef08a"/></svg>`,
+      sun: `<svg viewBox="0 0 120 120"><g stroke="#f59e0b" stroke-width="6" stroke-linecap="round"><line x1="60" y1="10" x2="60" y2="24"/><line x1="60" y1="96" x2="60" y2="110"/><line x1="10" y1="60" x2="24" y2="60"/><line x1="96" y1="60" x2="110" y2="60"/><line x1="24" y1="24" x2="34" y2="34"/><line x1="86" y1="86" x2="96" y2="96"/><line x1="96" y1="24" x2="86" y2="34"/><line x1="34" y1="86" x2="24" y2="96"/></g><circle cx="60" cy="60" r="28" fill="#fde047" stroke="#d97706" stroke-width="4"/><circle cx="50" cy="55" r="4" fill="#78350f"/><circle cx="70" cy="55" r="4" fill="#78350f"/><path d="M49,68 Q60,78 71,68" fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round"/></svg>`,
+      hut: `<svg viewBox="0 0 120 120"><rect x="28" y="56" width="64" height="44" rx="4" fill="#fef3c7" stroke="#78350f" stroke-width="4"/><polygon points="16,58 60,18 104,58" fill="#d97706" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/><path d="M36,36 L84,36 M26,47 L94,47" stroke="#b45309" stroke-width="3"/><rect x="50" y="68" width="20" height="32" rx="3" fill="#92400e" stroke="#451a03" stroke-width="3"/><circle cx="65" cy="85" r="2.5" fill="#fde047"/><rect x="34" y="66" width="12" height="12" rx="2" fill="#7dd3fc" stroke="#78350f" stroke-width="2.5"/><rect x="74" y="66" width="12" height="12" rx="2" fill="#7dd3fc" stroke="#78350f" stroke-width="2.5"/></svg>`,
+      dog: `<svg viewBox="0 0 120 120"><ellipse cx="26" cy="58" rx="12" ry="24" transform="rotate(-14 26 58)" fill="#92400e" stroke="#451a03" stroke-width="4"/><ellipse cx="94" cy="58" rx="12" ry="24" transform="rotate(14 94 58)" fill="#92400e" stroke="#451a03" stroke-width="4"/><circle cx="60" cy="60" r="32" fill="#d97706" stroke="#451a03" stroke-width="4"/><ellipse cx="60" cy="70" rx="16" ry="12" fill="#fef3c7"/><circle cx="48" cy="52" r="5" fill="#1f2937"/><circle cx="72" cy="52" r="5" fill="#1f2937"/><ellipse cx="60" cy="65" rx="7" ry="5" fill="#1f2937"/><path d="M53,75 Q60,82 67,75" fill="none" stroke="#451a03" stroke-width="3" stroke-linecap="round"/><path d="M56,77 Q60,88 64,77" fill="#fb7185"/></svg>`,
+      key: `<svg viewBox="0 0 120 120"><g transform="rotate(-30 60 60)"><circle cx="34" cy="60" r="19" fill="#fbbf24" stroke="#92400e" stroke-width="4"/><circle cx="34" cy="60" r="8" fill="#fffaf0" stroke="#92400e" stroke-width="4"/><rect x="52" y="54" width="50" height="12" rx="4" fill="#fbbf24" stroke="#92400e" stroke-width="4"/><rect x="78" y="66" width="8" height="14" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="4"/><rect x="92" y="66" width="8" height="18" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="4"/></g></svg>`,
+      ball: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="40" fill="#fff" stroke="#1e3a8a" stroke-width="4"/><path d="M60,20 A40,40 0 0,1 100,60 L60,60 Z" fill="#ef4444"/><path d="M20,60 A40,40 0 0,1 60,20 L60,60 Z" fill="#3b82f6"/><path d="M60,100 A40,40 0 0,1 20,60 L60,60 Z" fill="#facc15"/><path d="M100,60 A40,40 0 0,1 60,100 L60,60 Z" fill="#10b981"/><circle cx="60" cy="60" r="40" fill="none" stroke="#1e293b" stroke-width="4"/><circle cx="60" cy="60" r="10" fill="#fff" stroke="#1e293b" stroke-width="4"/></svg>`,
+      tree: `<svg viewBox="0 0 120 120"><rect x="50" y="66" width="20" height="38" rx="4" fill="#92400e" stroke="#451a03" stroke-width="4"/><circle cx="40" cy="54" r="22" fill="#22c55e" stroke="#14532d" stroke-width="4"/><circle cx="80" cy="54" r="22" fill="#22c55e" stroke="#14532d" stroke-width="4"/><circle cx="60" cy="36" r="24" fill="#4ade80" stroke="#14532d" stroke-width="4"/><circle cx="60" cy="54" r="20" fill="#4ade80"/><circle cx="46" cy="48" r="4" fill="#f87171"/><circle cx="72" cy="42" r="4" fill="#f87171"/></svg>`,
+      book: `<svg viewBox="0 0 120 120"><rect x="14" y="28" width="92" height="66" rx="6" fill="#3b82f6" stroke="#1e3a8a" stroke-width="4"/><path d="M22,34 Q42,26 60,36 L60,86 Q42,78 22,86 Z" fill="#fffdf7" stroke="#1e3a8a" stroke-width="3"/><path d="M98,34 Q78,26 60,36 L60,86 Q78,78 98,86 Z" fill="#fffdf7" stroke="#1e3a8a" stroke-width="3"/><path d="M30,48 L50,48 M30,58 L50,58 M30,68 L46,68 M70,48 L90,48 M70,58 L90,58 M70,68 L86,68" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/></svg>`,
+      kite: `<svg viewBox="0 0 120 120"><path d="M60,14 L92,48 L60,80 L28,48 Z" fill="#a855f7" stroke="#581c87" stroke-width="4" stroke-linejoin="round"/><polygon points="60,14 92,48 60,48" fill="#f43f5e"/><polygon points="28,48 60,48 60,80" fill="#facc15"/><line x1="60" y1="14" x2="60" y2="80" stroke="#581c87" stroke-width="3"/><line x1="28" y1="48" x2="92" y2="48" stroke="#581c87" stroke-width="3"/><path d="M60,80 Q44,94 64,102 Q76,108 58,114" fill="none" stroke="#581c87" stroke-width="3" stroke-linecap="round"/><polygon points="50,90 58,92 52,98" fill="#ec4899"/></svg>`,
+      boat: `<svg viewBox="0 0 120 120"><polygon points="60,18 60,68 94,68" fill="#f87171" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/><polygon points="56,28 56,68 28,68" fill="#fde047" stroke="#854d0e" stroke-width="4" stroke-linejoin="round"/><path d="M18,72 L102,72 L88,92 L32,92 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="4" stroke-linejoin="round"/><path d="M12,96 Q24,90 36,96 T60,96 T84,96 T108,96" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/></svg>`,
+      leaf: `<svg viewBox="0 0 120 120"><path d="M26,90 C24,42 54,18 96,24 C96,68 72,96 26,90 Z" fill="#22c55e" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/><path d="M20,98 C40,76 62,56 84,34" fill="none" stroke="#14532d" stroke-width="4" stroke-linecap="round"/><path d="M46,72 L46,52 M62,58 L62,40 M50,70 L70,70" fill="none" stroke="#14532d" stroke-width="3" stroke-linecap="round"/></svg>`,
+      star: `<svg viewBox="0 0 120 120"><polygon points="60,12 73,42 106,45 81,67 89,100 60,82 31,100 39,67 14,45 47,42" fill="#facc15" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/><circle cx="51" cy="56" r="3.5" fill="#78350f"/><circle cx="69" cy="56" r="3.5" fill="#78350f"/><path d="M52,66 Q60,72 68,66" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round"/></svg>`,
+      fish: `<svg viewBox="0 0 120 120"><polygon points="84,60 108,38 108,82" fill="#fb923c" stroke="#9a3412" stroke-width="4" stroke-linejoin="round"/><ellipse cx="56" cy="60" rx="34" ry="22" fill="#38bdf8" stroke="#0c4a6e" stroke-width="4"/><path d="M50,38 Q56,22 68,38" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/><circle cx="38" cy="54" r="5" fill="#fff" stroke="#0c4a6e" stroke-width="2"/><circle cx="37" cy="54" r="2.5" fill="#0f172a"/><path d="M52,50 Q58,60 52,70 M64,50 Q70,60 64,70" fill="none" stroke="#0369a1" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="46" r="4" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/></svg>`,
+      bird: `<svg viewBox="0 0 120 120"><ellipse cx="56" cy="66" rx="28" ry="22" fill="#38bdf8" stroke="#0c4a6e" stroke-width="4"/><circle cx="76" cy="46" r="18" fill="#38bdf8" stroke="#0c4a6e" stroke-width="4"/><polygon points="92,42 110,48 92,54" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/><polygon points="30,66 12,56 18,74" fill="#0284c7" stroke="#0c4a6e" stroke-width="3" stroke-linejoin="round"/><path d="M44,64 Q60,54 70,70 Q54,82 44,64 Z" fill="#0ea5e9" stroke="#0c4a6e" stroke-width="3"/><circle cx="80" cy="43" r="4" fill="#0f172a"/><path d="M50,88 L50,104 M62,88 L62,104 M44,104 L54,104 M58,104 L68,104" stroke="#92400e" stroke-width="4" stroke-linecap="round"/></svg>`,
+      clock: `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="38" fill="#fff" stroke="#4f46e5" stroke-width="6"/><circle cx="30" cy="28" r="10" fill="#fbbf24" stroke="#92400e" stroke-width="4"/><circle cx="90" cy="28" r="10" fill="#fbbf24" stroke="#92400e" stroke-width="4"/><line x1="60" y1="62" x2="60" y2="38" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/><line x1="60" y1="62" x2="78" y2="62" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="62" r="4.5" fill="#1e293b"/><circle cx="60" cy="30" r="3" fill="#4f46e5"/><circle cx="60" cy="94" r="3" fill="#4f46e5"/><circle cx="28" cy="62" r="3" fill="#4f46e5"/><circle cx="92" cy="62" r="3" fill="#4f46e5"/></svg>`,
+      apple: `<svg viewBox="0 0 120 120"><path d="M60,34 C46,20 22,32 24,62 C26,88 46,102 60,96 C74,102 94,88 96,62 C98,32 74,20 60,34 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="4"/><path d="M60,34 Q60,16 68,14" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round"/><path d="M62,26 Q78,12 86,24 Q72,34 62,26 Z" fill="#22c55e" stroke="#14532d" stroke-width="3"/><ellipse cx="42" cy="52" rx="6" ry="12" transform="rotate(18 42 52)" fill="#fca5a5" opacity="0.8"/></svg>`,
+      flower: `<svg viewBox="0 0 120 120"><line x1="60" y1="54" x2="60" y2="106" stroke="#16a34a" stroke-width="7" stroke-linecap="round"/><path d="M60,84 Q40,72 34,86 Q46,96 60,84 Z" fill="#22c55e" stroke="#14532d" stroke-width="3"/><path d="M60,78 Q80,66 86,80 Q74,90 60,78 Z" fill="#22c55e" stroke="#14532d" stroke-width="3"/><circle cx="60" cy="28" r="14" fill="#f472b6" stroke="#9d174d" stroke-width="3"/><circle cx="80" cy="44" r="14" fill="#f472b6" stroke="#9d174d" stroke-width="3"/><circle cx="72" cy="66" r="14" fill="#f472b6" stroke="#9d174d" stroke-width="3"/><circle cx="48" cy="66" r="14" fill="#f472b6" stroke="#9d174d" stroke-width="3"/><circle cx="40" cy="44" r="14" fill="#f472b6" stroke="#9d174d" stroke-width="3"/><circle cx="60" cy="49" r="15" fill="#facc15" stroke="#b45309" stroke-width="3"/></svg>`,
+      pencil: `<svg viewBox="0 0 120 120"><g transform="rotate(-40 60 60)"><rect x="20" y="48" width="62" height="24" fill="#facc15" stroke="#854d0e" stroke-width="4"/><rect x="10" y="48" width="12" height="24" rx="3" fill="#f472b6" stroke="#854d0e" stroke-width="4"/><rect x="20" y="48" width="6" height="24" fill="#cbd5e1" stroke="#854d0e" stroke-width="3"/><polygon points="82,48 110,60 82,72" fill="#fde68a" stroke="#854d0e" stroke-width="4" stroke-linejoin="round"/><polygon points="100,56 110,60 100,64" fill="#1e293b"/></g></svg>`,
+      balloon: `<svg viewBox="0 0 120 120"><path d="M60,82 Q48,96 66,104 Q76,108 60,114" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="46" rx="28" ry="34" fill="#ec4899" stroke="#831843" stroke-width="4"/><polygon points="54,80 66,80 60,86" fill="#ec4899" stroke="#831843" stroke-width="3"/><ellipse cx="48" cy="34" rx="6" ry="11" transform="rotate(20 48 34)" fill="#fbcfe8" opacity="0.85"/></svg>`,
+      umbrella: `<svg viewBox="0 0 120 120"><path d="M60,56 L60,92 C60,104 44,104 44,92" fill="none" stroke="#78350f" stroke-width="6" stroke-linecap="round"/><path d="M16,58 C16,28 38,16 60,16 C82,16 104,28 104,58 Q92,50 82,58 Q71,50 60,58 Q49,50 38,58 Q27,50 16,58 Z" fill="#8b5cf6" stroke="#4c1d95" stroke-width="4" stroke-linejoin="round"/><path d="M60,16 Q42,32 38,58 M60,16 Q78,32 82,58" fill="none" stroke="#ddd6fe" stroke-width="3"/><line x1="60" y1="16" x2="60" y2="10" stroke="#4c1d95" stroke-width="5" stroke-linecap="round"/></svg>`,
+      icecream: `<svg viewBox="0 0 120 120"><polygon points="40,56 80,56 60,108" fill="#d97706" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/><path d="M48,74 L72,74 M52,88 L68,88 M49,56 L65,94 M71,56 L55,94" stroke="#92400e" stroke-width="2.5"/><circle cx="48" cy="48" r="18" fill="#fbcfe8" stroke="#9d174d" stroke-width="4"/><circle cx="72" cy="48" r="18" fill="#fef08a" stroke="#b45309" stroke-width="4"/><circle cx="60" cy="30" r="18" fill="#a7f3d0" stroke="#065f46" stroke-width="4"/><circle cx="60" cy="14" r="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/></svg>`
+    };
+
+    // 7 bite-sized levels covering all 24 worksheet words
+    const LEVELS = [
+      {
+        id: 1,
+        title: 'The "C" Club',
+        subtitle: '4 tiny words starting with C',
+        color: '#f97316',
+        lightBg: '#ffedd5',
+        border: '#fdba74',
+        icon: '🐱',
+        words: [
+          { id: 'cat', word: 'Cat', chunks: ['C', 'at'], sentence: 'The cat says meow.', tip: 'C + AT makes Cat! Short and sweet.' },
+          { id: 'cap', word: 'Cap', chunks: ['C', 'ap'], sentence: 'I wear a blue cap.', tip: 'Same start as Cat — change T to P!' },
+          { id: 'cup', word: 'Cup', chunks: ['C', 'up'], sentence: 'Drink milk from a cup.', tip: 'C + UP makes Cup!' },
+          { id: 'car', word: 'Car', chunks: ['C', 'ar'], sentence: 'The red car goes zoom.', tip: 'C + AR makes Car!' }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Tiny 3-Letter Words',
+        subtitle: '4 quick everyday words',
+        color: '#eab308',
+        lightBg: '#fef9c3',
+        border: '#fde047',
+        icon: '☀️',
+        words: [
+          { id: 'sun', word: 'Sun', chunks: ['S', 'un'], sentence: 'The bright sun is up.', tip: 'S + UN makes Sun.' },
+          { id: 'hut', word: 'Hut', chunks: ['H', 'ut'], sentence: 'A small cozy hut.', tip: 'Middle letter is U, just like Sun!' },
+          { id: 'dog', word: 'Dog', chunks: ['D', 'og'], sentence: 'The happy dog wags its tail.', tip: 'D + OG makes Dog.' },
+          { id: 'key', word: 'Key', chunks: ['K', 'ey'], sentence: 'Open the lock with a key.', tip: 'K + EY sounds like "kee".' }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Double-Letter Twins',
+        subtitle: '3 words with twin letters!',
+        color: '#14b8a6',
+        lightBg: '#ccfbf1',
+        border: '#5eead4',
+        icon: '🌳',
+        words: [
+          { id: 'ball', word: 'Ball', chunks: ['B', 'a', 'll'], sentence: 'Bounce the big ball.', tip: 'Twin L L at the end!' },
+          { id: 'tree', word: 'Tree', chunks: ['Tr', 'ee'], sentence: 'Birds sit in the tree.', tip: 'Twin E E says a long "ee"!' },
+          { id: 'book', word: 'Book', chunks: ['B', 'oo', 'k'], sentence: 'Read a fun story book.', tip: 'Twin O O sits in the middle!' }
+        ]
+      },
+      {
+        id: 4,
+        title: '4-Letter Explorers',
+        subtitle: '4 fun sky & water words',
+        color: '#3b82f6',
+        lightBg: '#dbeafe',
+        border: '#93c5fd',
+        icon: '⛵',
+        words: [
+          { id: 'kite', word: 'Kite', chunks: ['K', 'i', 'te'], sentence: 'Fly a kite in the sky.', tip: 'Silent E at the end makes I say its name!' },
+          { id: 'boat', word: 'Boat', chunks: ['B', 'oa', 't'], sentence: 'A boat sails on water.', tip: 'Watch out! O-A (not O-O): B-O-A-T.' },
+          { id: 'leaf', word: 'Leaf', chunks: ['L', 'ea', 'f'], sentence: 'A green leaf on a branch.', tip: 'E-A together says "ee" in Leaf.' },
+          { id: 'star', word: 'Star', chunks: ['St', 'ar'], sentence: 'Twinkle twinkle little star.', tip: 'ST + AR (just like Car!).' }
+        ]
+      },
+      {
+        id: 5,
+        title: 'Sound-Blend Buds',
+        subtitle: '3 special sound words',
+        color: '#10b981',
+        lightBg: '#d1fae5',
+        border: '#6ee7b7',
+        icon: '🐟',
+        words: [
+          { id: 'fish', word: 'Fish', chunks: ['F', 'i', 'sh'], sentence: 'The fish swims in water.', tip: 'S-H together makes the "shh" sound!' },
+          { id: 'bird', word: 'Bird', chunks: ['B', 'ir', 'd'], sentence: 'The little bird can fly.', tip: 'I-R in the middle says "er".' },
+          { id: 'clock', word: 'Clock', chunks: ['Cl', 'o', 'ck'], sentence: 'The clock goes tick-tock.', tip: 'Starts with CL, ends with CK!' }
+        ]
+      },
+      {
+        id: 6,
+        title: 'Clap-the-Beat Words',
+        subtitle: '3 two-clap words',
+        color: '#8b5cf6',
+        lightBg: '#ede9fe',
+        border: '#c4b5fd',
+        icon: '🍎',
+        words: [
+          { id: 'apple', word: 'Apple', chunks: ['Ap', 'ple'], sentence: 'Eat a sweet red apple.', tip: 'Two claps: AP + PLE (twin P P!).' },
+          { id: 'flower', word: 'Flower', chunks: ['Flow', 'er'], sentence: 'Smell the pretty flower.', tip: 'Two claps: FLOW + ER.' },
+          { id: 'pencil', word: 'Pencil', chunks: ['Pen', 'cil'], sentence: 'Write neatly with a pencil.', tip: 'Two claps: PEN + CIL (C sounds like S!).' }
+        ]
+      },
+      {
+        id: 7,
+        title: 'Big Word Champions',
+        subtitle: '3 superstar long words!',
+        color: '#ec4899',
+        lightBg: '#fce7f3',
+        border: '#f9a8d4',
+        icon: '🎈',
+        words: [
+          { id: 'balloon', word: 'Balloon', chunks: ['Bal', 'loon'], sentence: 'A pink balloon floats up.', tip: 'Remember twin L L AND twin O O: B-A-L-L-O-O-N!' },
+          { id: 'umbrella', word: 'Umbrella', chunks: ['Um', 'brel', 'la'], sentence: 'Open your umbrella in rain.', tip: 'Three claps: UM + BREL + LA!' },
+          { id: 'icecream', word: 'Ice cream', chunks: ['Ice', 'cream'], sentence: 'I love yummy ice cream.', tip: 'Two words with a space: ICE + CREAM!' }
+        ]
+      }
+    ];
+
+    const ALL_WORDS = LEVELS.flatMap(l => l.words);
+    const STORAGE_KEY = 'word_magic_24_progress_v1';
+
+    // App state
+    let state = {
+      screen: 'home', // 'home' | 'level' | 'mixed'
+      levelId: 1,
+      mode: 'learn', // 'learn' | 'pick' | 'fill' | 'spell'
+      learnIdx: 0,
+      pickQueue: [],
+      pickIdx: 0,
+      pickAnswered: false,
+      pickChoices: [],
+      fillMissingCount: 1,
+      fillQueue: [],
+      fillIdx: 0,
+      fillFilled: {},
+      fillOptions: [],
+      fillHintChar: null,
+      fillComplete: false,
+      spellQueue: [],
+      spellIdx: 0,
+      spellTyped: [],
+      spellPool: [],
+      spellWrongShake: false,
+      spellHintChar: null,
+      spellComplete: false,
+      mixedQueue: [],
+      mixedIdx: 0,
+      mixedChoices: [],
+      mixedAnswered: false,
+      mixedScore: 0,
+      muted: false,
+      speechRate: 0.82,
+      selectedVoiceURI: '',
+      missed: {}, pickWrong: 0, fillWrong: 0, spellWrong: 0,
+      progress: {} // { [levelId]: { learn: bool, pick: bool, fill: bool, spell: bool } }
+    };
+
+    // Load saved progress safely
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state.progress = parsed.progress || {};
+          if (typeof parsed.speechRate === 'number') state.speechRate = parsed.speechRate;
+          if (typeof parsed.muted === 'boolean') state.muted = parsed.muted;
+          if (typeof parsed.selectedVoiceURI === 'string') state.selectedVoiceURI = parsed.selectedVoiceURI;
+          if (parsed.missed && typeof parsed.missed === 'object') state.missed = parsed.missed;
+        }
+      }
+    } catch (_) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          progress: state.progress,
+          speechRate: state.speechRate,
+          muted: state.muted,
+          selectedVoiceURI: state.selectedVoiceURI,
+          missed: state.missed
+        }));
+      } catch (_) {}
+    }
+
+    function getLevelProgress(id) {
+      if (!state.progress[id]) state.progress[id] = { learn: false, pick: false, fill: false, spell: false };
+      if (typeof state.progress[id].fill !== 'boolean') state.progress[id].fill = false;
+      return state.progress[id];
+    }
+
+    // Words the child found hard are remembered, and can be practised from the home screen
+    function noteMiss(id) { state.missed[id] = (state.missed[id] || 0) + 1; saveProgress(); }
+    function noteHit(id) {
+      if (!state.missed[id]) return;
+      if (--state.missed[id] <= 0) delete state.missed[id];
+      saveProgress();
+    }
+
+    function getTotalStars() {
+      let count = 0;
+      LEVELS.forEach(l => {
+        const p = getLevelProgress(l.id);
+        if (p.learn) count++;
+        if (p.pick) count++;
+        if (p.fill) count++;
+        if (p.spell) count++;
+      });
+      return count;
+    }
+
+    // ---- Web Audio API Cheerful Sounds ----
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.14, type = 'sine', vol = 0.12, delay = 0) {
+      if (state.muted) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function sfxPop() { playTone(560, 0.09, 'triangle', 0.12); }
+    function sfxCorrect() {
+      playTone(523.25, 0.12, 'triangle', 0.14, 0);
+      playTone(659.25, 0.12, 'triangle', 0.14, 0.09);
+      playTone(783.99, 0.22, 'triangle', 0.15, 0.18);
+    }
+    function sfxWrong() {
+      playTone(250, 0.16, 'sine', 0.12, 0);
+      playTone(205, 0.22, 'sine', 0.12, 0.11);
+    }
+    function sfxFanfare() {
+      playTone(523.25, 0.14, 'triangle', 0.14, 0);
+      playTone(659.25, 0.14, 'triangle', 0.14, 0.11);
+      playTone(783.99, 0.14, 'triangle', 0.14, 0.22);
+      playTone(1046.5, 0.36, 'triangle', 0.16, 0.34);
+    }
+
+    function launchConfetti(big = false) {
+      if (typeof confetti !== 'function') return;
+      confetti({
+        particleCount: big ? 110 : 45,
+        spread: big ? 90 : 65,
+        origin: { y: 0.62 }
+      });
+    }
+
+    // ---- Speech Synthesis (Indian English priority) ----
+    let availableVoices = [];
+    let spellTimer = null;
+
+    let speakToken = 0;
+    let speakQueue = [];      // keeps utterances referenced so the browser does not drop them
+    const badVoices = new Set();
+
+    function clearSpellTimer() {
+      if (spellTimer) { clearTimeout(spellTimer); spellTimer = null; }
+      speakToken++;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function rankVoice(v) {
+      const lang = (v.lang || '').toLowerCase();
+      const name = (v.name || '').toLowerCase();
+      let score = 0;
+      if (lang === 'en-in' || lang === 'en_in') score += 100;
+      else if (lang.startsWith('en-in')) score += 90;
+      else if (name.includes('india') || name.includes('indian') || name.includes('en-in')) score += 85;
+      else if (name.includes('heera') || name.includes('rishi') || name.includes('veena') || name.includes('ravi') || name.includes('lekha') || name.includes('neerja') || name.includes('priya')) score += 70;
+      else if (lang.startsWith('en-gb')) score += 30;
+      else if (lang.startsWith('en')) score += 20;
+      if (name.includes('google') && score >= 70) score += 15;
+      if (name.includes('microsoft') && score >= 70) score += 10;
+      if (name.includes('natural')) score += 12;
+      return score;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) {
+        updateVoiceUI();
+        return;
+      }
+      const list = window.speechSynthesis.getVoices() || [];
+      const englishVoices = list.filter(v => (v.lang || '').toLowerCase().startsWith('en') || (v.name || '').toLowerCase().includes('india'));
+      availableVoices = (englishVoices.length ? englishVoices : list).slice().sort((a, b) => rankVoice(b) - rankVoice(a));
+
+      if (!state.selectedVoiceURI || !availableVoices.some(v => v.voiceURI === state.selectedVoiceURI)) {
+        if (availableVoices.length > 0) {
+          state.selectedVoiceURI = availableVoices[0].voiceURI;
+        }
+      }
+      updateVoiceUI();
+    }
+
+    function getActiveVoice() {
+      return availableVoices.find(v => v.voiceURI === state.selectedVoiceURI) || availableVoices[0] || null;
+    }
+
+    function updateVoiceUI() {
+      const badge = document.getElementById('activeVoiceBadge');
+      const select = document.getElementById('voiceSelect');
+      const note = document.getElementById('voiceNoteText');
+      const active = getActiveVoice();
+      if (badge) {
+        if (!('speechSynthesis' in window)) {
+          badge.textContent = 'Audio not supported in this browser';
+        } else if (active) {
+          const isIndian = rankVoice(active) >= 70;
+          badge.textContent = `${isIndian ? '🇮🇳 ' : ''}${active.name}`;
+        } else {
+          badge.textContent = 'Default English (en-IN)';
+        }
+      }
+      if (select) {
+        select.innerHTML = '';
+        if (availableVoices.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Default device voice (en-IN)';
+          select.appendChild(opt);
+        } else {
+          availableVoices.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v.voiceURI;
+            const flag = rankVoice(v) >= 70 ? '🇮🇳 ' : '';
+            opt.textContent = `${flag}${v.name} (${v.lang})`;
+            if (v.voiceURI === state.selectedVoiceURI) opt.selected = true;
+            select.appendChild(opt);
+          });
+        }
+      }
+      if (note && active) {
+        if (rankVoice(active) >= 70) {
+          note.textContent = 'Great! An Indian English voice is active. You can switch voices or adjust speed anytime.';
+        } else {
+          note.textContent = 'Your device does not list a built-in Indian English (en-IN) voice right now, so the closest English voice is used with en-IN phrasing. On Android/Chrome or Windows, installing English (India) speech data unlocks the accent automatically.';
+        }
+      }
+    }
+
+    // items: [{ text, rate?, onstart? }] spoken one after another
+    function speakSeq(items, onEnd) {
+      if (state.muted || !('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
+      const synth = window.speechSynthesis;
+      const busy = synth.speaking || synth.pending;
+      const id = ++speakToken;
+      synth.cancel();
+      const go = () => {
+        if (id !== speakToken) return;
+        synth.resume();
+        speakQueue = items.map((it, i) => {
+          const u = new SpeechSynthesisUtterance(it.text);
+          const v = getActiveVoice();
+          if (v && !badVoices.has(v.voiceURI)) u.voice = v;
+          u.lang = (v && rankVoice(v) >= 70) ? v.lang : 'en-IN';
+          u.rate = it.rate || state.speechRate;
+          u.pitch = 1.05;
+          if (it.onstart) u.onstart = () => { if (id === speakToken) it.onstart(); };
+          if (i === items.length - 1 && onEnd) u.onend = () => { if (id === speakToken) onEnd(); };
+          u.onerror = e => {
+            if (id !== speakToken || e.error === 'canceled' || e.error === 'interrupted') return;
+            if (u.voice) { badVoices.add(u.voice.voiceURI); speakSeq(items, onEnd); }
+          };
+          return u;
+        });
+        speakQueue.forEach(u => synth.speak(u));
+      };
+      // Phones only allow the first sound straight from a tap, so wait only after a cancel
+      if (busy) setTimeout(go, 120); else go();
+    }
+
+    function speakText(text, onEnd) { speakSeq([{ text }], onEnd); }
+
+    // Show-and-tell: say the word, spell it letter by letter (highlighted), say it again, then the sentence
+    function speakSpellSlowly(wordObj) {
+      clearSpellTimer();
+      const letters = wordObj.word.toUpperCase().split('').filter(ch => ch !== ' ');
+      const els = Array.from(document.querySelectorAll('.learn-letter'));
+      const hl = i => els.forEach((el, k) => el.classList.toggle('letter-active', k === i));
+      if (state.muted || !('speechSynthesis' in window)) {
+        let i = 0;
+        (function step() { hl(i); if (i++ < letters.length) spellTimer = setTimeout(step, 600); else hl(-1); })();
+        return;
+      }
+      speakSeq([
+        { text: wordObj.word, onstart: () => hl(-1) },
+        ...letters.map((ch, i) => ({ text: ch + '.', rate: Math.min(state.speechRate, 0.7), onstart: () => hl(i) })),
+        { text: wordObj.word, onstart: () => hl(-1) },
+        { text: wordObj.sentence }
+      ]);
+    }
+
+    // iPhones need one silent utterance from a tap before later speech is allowed
+    document.addEventListener('pointerdown', () => {
+      if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); }
+    }, { once: true });
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ---- Rendering ----
+    function updateHeader() {
+      document.getElementById('totalStarsLabel').textContent = `${getTotalStars()}/28`;
+      document.getElementById('btnMuteToggle').textContent = state.muted ? '🔇' : '🔊';
+      document.getElementById('speechRate').value = state.speechRate;
+      const rateDesc = state.speechRate <= 0.72 ? 'Very Slow' : state.speechRate <= 0.88 ? 'Gentle' : 'Normal';
+      document.getElementById('speechRateLabel').textContent = `${state.speechRate.toFixed(2)}x (${rateDesc})`;
+    }
+
+    function renderHome() {
+      document.getElementById('viewHome').classList.remove('hidden');
+      document.getElementById('viewLevel').classList.add('hidden');
+      document.getElementById('viewMixed').classList.add('hidden');
+
+      // Find first incomplete level for Start button
+      const nextLvl = LEVELS.find(l => {
+        const p = getLevelProgress(l.id);
+        return !(p.learn && p.pick && p.fill && p.spell);
+      }) || LEVELS[0];
+      const startBtn = document.getElementById('btnStartNext');
+      startBtn.textContent = `▶ Play Level ${nextLvl.id}: ${nextLvl.title}`;
+      startBtn.onclick = () => openLevel(nextLvl.id, 'learn');
+      const missedIds = Object.keys(state.missed).filter(id => state.missed[id] > 0);
+      const trickyBtn = document.getElementById('btnTricky');
+      trickyBtn.classList.toggle('hidden', missedIds.length === 0);
+      trickyBtn.textContent = `🔁 Practise ${missedIds.length} Tricky Word${missedIds.length > 1 ? 's' : ''}`;
+      trickyBtn.onclick = () => startMixedQuiz(ALL_WORDS.filter(w => missedIds.includes(w.id)));
+
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = '';
+      LEVELS.forEach(lvl => {
+        const p = getLevelProgress(lvl.id);
+        const stars = (p.learn ? 1 : 0) + (p.pick ? 1 : 0) + (p.fill ? 1 : 0) + (p.spell ? 1 : 0);
+        const starStr = [0, 1, 2, 3].map(i => i < stars ? '⭐' : '☆').join('');
+
+        const card = document.createElement('button');
+        card.className = 'btn-3d text-left rounded-3xl p-4 sm:p-5 border-2 shadow-[0_5px_0_rgba(15,23,42,0.08)] hover:-translate-y-0.5 flex flex-col justify-between h-full';
+        card.style.backgroundColor = lvl.lightBg;
+        card.style.borderColor = lvl.border;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white" style="background:${lvl.color}">
+                Level ${lvl.id}
+              </span>
+              <span class="text-base tracking-wide">${starStr}</span>
+            </div>
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-12 h-12 rounded-2xl bg-white/90 border border-white flex items-center justify-center text-2xl shadow-sm">${lvl.icon}</div>
+              <div>
+                <div class="font-display font-bold text-lg text-slate-800 leading-tight">${lvl.title}</div>
+                <div class="text-xs font-bold text-slate-600">${lvl.subtitle}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              ${lvl.words.map(w => `<span class="px-2.5 py-1 rounded-xl bg-white/90 text-slate-800 font-display font-semibold text-xs border border-black/5">${w.word}</span>`).join('')}
+            </div>
+          </div>
+          <div class="mt-4 pt-2 border-t border-black/5 flex items-center justify-between text-xs font-extrabold" style="color:${lvl.color}">
+            <span>${stars === 4 ? 'Completed! Play again' : stars > 0 ? 'Keep going!' : 'Tap to start'}</span>
+            <span>→</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          sfxPop();
+          openLevel(lvl.id, 'learn');
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function getCurrentLevel() {
+      return LEVELS.find(l => l.id === state.levelId) || LEVELS[0];
+    }
+
+    function openLevel(levelId, mode = 'learn') {
+      clearSpellTimer();
+      state.screen = 'level';
+      state.levelId = levelId;
+      state.mode = mode;
+      const lvl = getCurrentLevel();
+
+      if (mode === 'learn') {
+        state.learnIdx = 0;
+      } else if (mode === 'pick') {
+        state.pickQueue = shuffle(lvl.words);
+        state.pickIdx = 0;
+        setupPickQuestion();
+      } else if (mode === 'fill') {
+        setupFillQueue(lvl);
+      } else if (mode === 'spell') {
+        state.spellQueue = shuffle(lvl.words);
+        state.spellIdx = 0;
+        setupSpellQuestion();
+      }
+
+      document.getElementById('viewHome').classList.add('hidden');
+      document.getElementById('viewMixed').classList.add('hidden');
+      document.getElementById('viewLevel').classList.remove('hidden');
+
+      const pill = document.getElementById('levelTitlePill');
+      pill.textContent = `Level ${lvl.id}: ${lvl.title}`;
+      pill.style.backgroundColor = lvl.color;
+
+      renderLevelTabs();
+      renderStage();
+    }
+
+    function renderLevelTabs() {
+      const p = getLevelProgress(state.levelId);
+      const lvl = getCurrentLevel();
+      document.getElementById('badgeLearn').textContent = p.learn ? '⭐' : '';
+      document.getElementById('badgePick').textContent = p.pick ? '⭐' : '';
+      document.getElementById('badgeFill').textContent = p.fill ? '⭐' : '';
+      document.getElementById('badgeSpell').textContent = p.spell ? '⭐' : '';
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        if (active) {
+          btn.style.backgroundColor = lvl.color;
+          btn.style.borderColor = lvl.color;
+          btn.style.color = '#ffffff';
+          btn.classList.add('shadow-md');
+        } else {
+          btn.style.backgroundColor = '#ffffff';
+          btn.style.borderColor = '#e2e8f0';
+          btn.style.color = '#475569';
+          btn.classList.remove('shadow-md');
+        }
+      });
+    }
+
+    // ---- MODE 1: LEARN FLASHCARDS ----
+    function renderLearn(container, lvl) {
+      const w = lvl.words[state.learnIdx];
+      const letters = w.word.split('');
+
+      const chunkBadges = w.chunks.map((ch, idx) => {
+        const palette = ['#ffedd5', '#dbeafe', '#d1fae5', '#fce7f3'];
+        const borders = ['#fdba74', '#93c5fd', '#6ee7b7', '#f9a8d4'];
+        return `<button type="button" data-chunk="${ch}" class="chunk-badge btn-3d px-3 py-1 rounded-2xl font-display font-bold text-lg sm:text-xl text-slate-800 border-2" style="background:${palette[idx % palette.length]};border-color:${borders[idx % borders.length]}">${ch}</button>`;
+      }).join('<span class="text-slate-400 font-bold mx-0.5">·</span>');
+
+      const letterSpans = letters.map(ch => {
+        if (ch === ' ') {
+          return `<span class="inline-block w-4 sm:w-6"></span>`;
+        }
+        return `<span class="learn-letter cursor-pointer select-none inline-flex items-center justify-center w-11 h-12 sm:w-14 sm:h-16 rounded-2xl bg-slate-50 border-2 border-slate-200 font-display font-bold text-2xl sm:text-4xl text-slate-800 shadow-sm transition-all duration-150">${ch}</span>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="animate-pop">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-500">Word ${state.learnIdx + 1} of ${lvl.words.length}</span>
+            <div class="flex gap-1.5">
+              ${lvl.words.map((_, i) => `<span class="h-2.5 rounded-full transition-all ${i === state.learnIdx ? 'w-7' : 'w-2.5 bg-slate-200'}" style="${i === state.learnIdx ? 'background:' + lvl.color : ''}"></span>`).join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-col md:flex-row items-center justify-center gap-6 sm:gap-8 my-4">
+            <button id="learnPicBtn" class="pic-svg w-44 h-44 sm:w-52 sm:h-52 rounded-3xl p-4 bg-gradient-to-br from-white to-amber-50 border-4 border-amber-200 shadow-lg hover:scale-105 transition animate-float" title="Tap to hear word">
+              ${SVGS[w.id]}
+            </button>
+
+            <div class="text-center md:text-left flex-1 max-w-md">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Tap the parts and letters to hear them 👆</div>
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-1 mb-4">
+                ${chunkBadges}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mb-4">
+                ${letterSpans}
+              </div>
+
+              <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 mb-4 text-sm font-bold text-amber-900">
+                💡 ${w.tip}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                <button id="btnHearWord" class="btn-3d px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-sm sm:text-base shadow-[0_4px_0_#0369a1]">
+                  🔊 Hear Word
+                </button>
+                <button id="btnSpellSlow" class="btn-3d px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base shadow-[0_4px_0_#047857]">
+                  🐢 Spell Slowly
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-4 border-t-2 border-slate-100 mt-3">
+          <button id="btnLearnPrev" class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-sm sm:text-base ${state.learnIdx === 0 ? 'opacity-40 pointer-events-none' : ''}">
+            ← Back
+          </button>
+          <button id="btnLearnNext" class="btn-3d px-5 py-3 rounded-2xl text-white font-display font-bold text-sm sm:text-base shadow-[0_4px_0_rgba(0,0,0,0.2)]" style="background:${lvl.color}">
+            ${state.learnIdx === lvl.words.length - 1 ? 'Start Step 2: Pick Picture! 🎯' : 'Next Word →'}
+          </button>
+        </div>
+      `;
+
+      document.getElementById('learnPicBtn').addEventListener('click', () => {
+        sfxPop();
+        speakText(`${w.word}. ${w.sentence}`);
+      });
+      document.getElementById('btnHearWord').addEventListener('click', () => {
+        sfxPop();
+        speakText(`${w.word}. ${w.sentence}`);
+      });
+      document.getElementById('btnSpellSlow').addEventListener('click', () => {
+        sfxPop();
+        speakSpellSlowly(w);
+      });
+      document.getElementById('btnLearnPrev').addEventListener('click', () => {
+        clearSpellTimer();
+        sfxPop();
+        state.learnIdx = Math.max(0, state.learnIdx - 1);
+        renderStage();
+      });
+      document.getElementById('btnLearnNext').addEventListener('click', () => {
+        clearSpellTimer();
+        if (state.learnIdx === lvl.words.length - 1) {
+          getLevelProgress(lvl.id).learn = true;
+          saveProgress();
+          updateHeader();
+          sfxFanfare();
+          launchConfetti(false);
+          showToast('⭐ First Star earned! Now let’s play Pick the Picture!');
+          openLevel(lvl.id, 'pick');
+        } else {
+          sfxPop();
+          state.learnIdx++;
+          renderStage();
+        }
+      });
+
+      document.querySelectorAll('.learn-letter').forEach(el => el.addEventListener('click', () => {
+        sfxPop(); clearSpellTimer();
+        el.classList.add('letter-active');
+        setTimeout(() => el.classList.remove('letter-active'), 700);
+        speakText(el.textContent.trim().toUpperCase() + '.');
+      }));
+      document.querySelectorAll('.chunk-badge').forEach(el => el.addEventListener('click', () => {
+        sfxPop(); clearSpellTimer();
+        speakText(el.dataset.chunk.toLowerCase());
+      }));
+      // Show-and-tell when the card appears: word, letters, word
+      setTimeout(() => {
+        if (state.screen === 'level' && state.mode === 'learn' && lvl.words[state.learnIdx]?.id === w.id) {
+          speakSpellSlowly(w);
+        }
+      }, 260);
+    }
+
+    // ---- MODE 2: PICK THE PICTURE ----
+    function setupPickQuestion() {
+      const target = state.pickQueue[state.pickIdx];
+      if (!target) return;
+      const others = shuffle(ALL_WORDS.filter(x => x.id !== target.id)).slice(0, 2);
+      state.pickChoices = shuffle([target, ...others]);
+      state.pickAnswered = false;
+      state.pickWrong = 0;
+    }
+
+    function renderPick(container, lvl) {
+      if (state.pickIdx >= state.pickQueue.length) {
+        getLevelProgress(lvl.id).pick = true;
+        saveProgress();
+        updateHeader();
+        renderLevelTabs();
+        sfxFanfare();
+        launchConfetti(true);
+        container.innerHTML = `
+          <div class="text-center py-10 animate-pop">
+            <div class="text-6xl mb-3">🎉⭐🎉</div>
+            <h2 class="font-display font-bold text-3xl text-slate-800 mb-2">Awesome Listening!</h2>
+            <p class="text-slate-600 font-bold text-base mb-6">You found every picture in Level ${lvl.id}!</p>
+            <button id="btnGoFill" class="btn-3d px-6 py-3.5 rounded-2xl text-white font-display font-bold text-lg shadow-[0_4px_0_rgba(0,0,0,0.2)]" style="background:${lvl.color}">
+              Play Step 3: Fill the Letter! ✏️
+            </button>
+          </div>
+        `;
+        document.getElementById('btnGoFill').addEventListener('click', () => openLevel(lvl.id, 'fill'));
+        return;
+      }
+
+      const target = state.pickQueue[state.pickIdx];
+      container.innerHTML = `
+        <div class="animate-pop">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-500">Question ${state.pickIdx + 1} of ${state.pickQueue.length}</span>
+            <div class="flex gap-1.5">
+              ${state.pickQueue.map((_, i) => `<span class="h-2.5 rounded-full transition-all ${i < state.pickIdx ? 'w-5 bg-emerald-400' : i === state.pickIdx ? 'w-7 bg-sky-500' : 'w-2.5 bg-slate-200'}"></span>`).join('')}
+            </div>
+          </div>
+
+          <div class="text-center mb-6">
+            <button id="btnPickAudio" class="btn-3d inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-base sm:text-lg shadow-[0_4px_0_#0369a1] mb-3">
+              <span>🔊</span> Tap to Hear Word
+            </button>
+            <div class="text-sm font-bold text-slate-500 mb-1">Which picture is:</div>
+            <div class="font-display font-bold text-4xl sm:text-5xl text-slate-800 tracking-wide">${target.word}</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-2xl mx-auto mb-4">
+            ${state.pickChoices.map(choice => `
+              <button data-id="${choice.id}" class="pick-card btn-3d rounded-3xl p-3 sm:p-5 bg-white border-4 border-slate-200 hover:border-sky-300 shadow-md flex flex-col items-center justify-center gap-2">
+                <div class="pic-svg w-24 h-24 sm:w-32 sm:h-32">${SVGS[choice.id]}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="pickFeedback" class="text-center font-display font-bold text-lg h-8 text-emerald-700"></div>
+        </div>
+      `;
+
+      document.getElementById('btnPickAudio').addEventListener('click', () => {
+        sfxPop();
+        speakText(`Which picture is ${target.word}?`);
+      });
+
+      document.querySelectorAll('.pick-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.pickAnswered) return;
+          const id = btn.dataset.id;
+          const fb = document.getElementById('pickFeedback');
+          if (id === target.id) {
+            state.pickAnswered = true;
+            if (!state.pickWrong) noteHit(target.id);
+            btn.classList.remove('border-slate-200');
+            btn.classList.add('border-emerald-400', 'bg-emerald-50');
+            fb.textContent = `🎉 Yay! That is ${target.word}!`;
+            fb.className = 'text-center font-display font-bold text-lg h-8 text-emerald-600';
+            sfxCorrect();
+            launchConfetti(false);
+            speakText(`Yay! ${target.word}!`);
+            setTimeout(() => {
+              state.pickIdx++;
+              setupPickQuestion();
+              renderStage();
+            }, 1250);
+          } else {
+            if (!state.pickWrong) noteMiss(target.id);
+            state.pickWrong++;
+            btn.classList.add('animate-wiggle', 'border-rose-300', 'bg-rose-50', 'opacity-30', 'pointer-events-none');
+            fb.textContent = 'Oops! Try another picture! 😊';
+            fb.className = 'text-center font-display font-bold text-lg h-8 text-rose-500';
+            sfxWrong();
+            if (state.pickWrong >= 2) {
+              const right = document.querySelector(`.pick-card[data-id="${target.id}"]`);
+              if (right) right.classList.add('animate-hint');
+              speakText(`Look! This one is ${target.word}.`);
+            } else {
+              speakText(`Try again! Find ${target.word}.`);
+            }
+          }
+        });
+      });
+
+      setTimeout(() => {
+        if (state.screen === 'level' && state.mode === 'pick' && state.pickQueue[state.pickIdx]?.id === target.id) {
+          speakText(`Which picture is ${target.word}?`);
+        }
+      }, 280);
+    }
+
+    // ---- MODE 3: SPELL IT (LETTER BUILDER) ----
+    function getTargetLetters(word) {
+      return word.toUpperCase().split('').filter(ch => ch !== ' ');
+    }
+
+    function setupSpellQuestion() {
+      const target = state.spellQueue[state.spellIdx];
+      if (!target) return;
+      const letters = getTargetLetters(target.word);
+      // Add 2 friendly decoy letters for extra thinking without overwhelming a 5-year-old
+      const decoysPool = 'ABCDEFGHIKLMNOPRSTU'.split('').filter(ch => !letters.includes(ch));
+      const decoyCount = letters.length <= 4 ? 2 : 1;
+      const decoys = shuffle(decoysPool).slice(0, decoyCount);
+      state.spellPool = shuffle([...letters, ...decoys]).map((ch, idx) => ({ id: `${idx}_${ch}`, char: ch, used: false }));
+      state.spellTyped = [];
+      state.spellHintChar = null;
+      state.spellComplete = false;
+      state.spellWrong = 0;
+    }
+
+    function renderSpell(container, lvl) {
+      if (state.spellIdx >= state.spellQueue.length) {
+        getLevelProgress(lvl.id).spell = true;
+        saveProgress();
+        updateHeader();
+        renderLevelTabs();
+        sfxFanfare();
+        launchConfetti(true);
+        const nextLevel = LEVELS.find(l => l.id === lvl.id + 1);
+        container.innerHTML = `
+          <div class="text-center py-8 sm:py-10 animate-pop">
+            <div class="text-6xl mb-3">🏆⭐⭐⭐⭐🏆</div>
+            <h2 class="font-display font-bold text-3xl text-slate-800 mb-2">Level ${lvl.id} Superstar!</h2>
+            <p class="text-slate-600 font-bold text-base mb-6">
+              You learned, found, and spelled all ${lvl.words.length} words in <strong>${lvl.title}</strong>!
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+              ${nextLevel ? `
+                <button id="btnNextLevelGo" class="btn-3d px-6 py-3.5 rounded-2xl text-white font-display font-bold text-lg shadow-[0_4px_0_rgba(0,0,0,0.2)]" style="background:${nextLevel.color}">
+                  Next: Level ${nextLevel.id} →
+                </button>
+              ` : `
+                <button id="btnPlayAllFromWin" class="btn-3d px-6 py-3.5 rounded-2xl bg-sky-500 text-white font-display font-bold text-lg shadow-[0_4px_0_#0369a1]">
+                  🎲 Play All 24 Words!
+                </button>
+              `}
+              <button id="btnBackHomeWin" class="btn-3d px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-base">
+                All Levels
+              </button>
+            </div>
+          </div>
+        `;
+        const nlBtn = document.getElementById('btnNextLevelGo');
+        if (nlBtn) nlBtn.addEventListener('click', () => openLevel(nextLevel.id, 'learn'));
+        const paBtn = document.getElementById('btnPlayAllFromWin');
+        if (paBtn) paBtn.addEventListener('click', startMixedQuiz);
+        document.getElementById('btnBackHomeWin').addEventListener('click', () => {
+          state.screen = 'home';
+          renderHome();
+        });
+        return;
+      }
+
+      const target = state.spellQueue[state.spellIdx];
+      const rawChars = target.word.toUpperCase().split('');
+      let letterCursor = 0;
+
+      const slotsHtml = rawChars.map(ch => {
+        if (ch === ' ') {
+          return `<span class="inline-block w-4 sm:w-6"></span>`;
+        }
+        const filled = state.spellTyped[letterCursor] || '';
+        const isCurrent = letterCursor === state.spellTyped.length;
+        letterCursor++;
+        return `
+          <div class="w-11 h-12 sm:w-14 sm:h-16 rounded-2xl border-4 flex items-center justify-center font-display font-bold text-2xl sm:text-4xl transition-all
+            ${filled ? 'bg-emerald-100 border-emerald-400 text-emerald-900 scale-105' : isCurrent ? 'bg-amber-50 border-amber-400 text-transparent' : 'bg-slate-50 border-dashed border-slate-300 text-transparent'}">
+            ${filled || '_'}
+          </div>
+        `;
+      }).join('');
+
+      const targetLetters = getTargetLetters(target.word);
+      const nextNeeded = targetLetters[state.spellTyped.length];
+      let highlightedHint = false;
+
+      const tilesHtml = state.spellPool.map(tile => {
+        const shouldHint = !tile.used && state.spellHintChar && tile.char === state.spellHintChar && tile.char === nextNeeded && !highlightedHint;
+        if (shouldHint) highlightedHint = true;
+        return `
+          <button data-tid="${tile.id}" class="letter-tile w-12 h-12 sm:w-14 sm:h-14 rounded-2xl font-display font-bold text-2xl sm:text-3xl border-2 shadow-[0_4px_0_rgba(15,23,42,0.14)]
+            ${tile.used ? 'opacity-20 pointer-events-none bg-slate-100 border-slate-200 text-slate-400' : 'bg-white hover:bg-sky-50 border-sky-300 text-slate-800'}
+            ${shouldHint ? 'animate-hint' : ''}">
+            ${tile.char}
+          </button>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-500">Spell Word ${state.spellIdx + 1} of ${state.spellQueue.length}</span>
+            <div class="flex gap-1.5">
+              ${state.spellQueue.map((_, i) => `<span class="h-2.5 rounded-full transition-all ${i < state.spellIdx ? 'w-5 bg-emerald-400' : i === state.spellIdx ? 'w-7 bg-pink-500' : 'w-2.5 bg-slate-200'}"></span>`).join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center text-center">
+            <button id="btnSpellPic" class="pic-svg w-32 h-32 sm:w-36 sm:h-36 p-3 rounded-3xl bg-amber-50 border-4 border-amber-200 shadow-md mb-3 hover:scale-105 transition" title="Tap to hear word">
+              ${SVGS[target.id]}
+            </button>
+
+            <div class="flex flex-wrap justify-center gap-2 mb-4">
+              <button id="btnSpellHear" class="btn-3d px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-sm shadow-[0_3px_0_#0369a1]">
+                🔊 Hear Word
+              </button>
+              <button id="btnSpellHint" class="btn-3d px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-display font-bold text-sm shadow-[0_3px_0_#b45309]">
+                💡 Hint
+              </button>
+            </div>
+
+            <!-- Blank Slots -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-5">
+              ${slotsHtml}
+            </div>
+
+            <div id="spellFeedback" class="font-display font-bold text-base sm:text-lg h-7 mb-2 text-slate-600">
+              ${state.spellComplete ? `🎉 Great spelling: ${target.word}!` : 'Tap the letters in order!'}
+            </div>
+
+            <!-- Letter Tiles -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 max-w-lg mx-auto">
+              ${tilesHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnSpellPic').addEventListener('click', () => {
+        sfxPop();
+        speakText(target.word);
+      });
+      document.getElementById('btnSpellHear').addEventListener('click', () => {
+        sfxPop();
+        speakText(target.word);
+      });
+      document.getElementById('btnSpellHint').addEventListener('click', () => {
+        if (state.spellComplete || !nextNeeded) return;
+        state.spellHintChar = nextNeeded;
+        sfxPop();
+        speakText(`Try letter ${nextNeeded.toLowerCase()}`);
+        renderStage();
+      });
+
+      document.querySelectorAll('.letter-tile').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.spellComplete) return;
+          const tile = state.spellPool.find(t => t.id === btn.dataset.tid);
+          if (!tile || tile.used) return;
+          const fb = document.getElementById('spellFeedback');
+
+          if (tile.char === nextNeeded) {
+            tile.used = true;
+            state.spellTyped.push(tile.char);
+            state.spellHintChar = null;
+            sfxPop();
+            speakText(tile.char.toLowerCase());
+
+            if (state.spellTyped.length === targetLetters.length) {
+              state.spellComplete = true;
+              renderStage();
+              sfxCorrect();
+              launchConfetti(false);
+              setTimeout(() => speakText(`Wonderful! ${target.word}!`), 220);
+              setTimeout(() => {
+                state.spellIdx++;
+                setupSpellQuestion();
+                renderStage();
+              }, 1450);
+            } else {
+              renderStage();
+            }
+          } else {
+            btn.classList.add('animate-wiggle', 'bg-rose-50', 'border-rose-300');
+            fb.textContent = 'Not quite! Try another letter 😊';
+            fb.className = 'font-display font-bold text-base sm:text-lg h-7 mb-2 text-rose-500';
+            sfxWrong();
+            if (!state.spellWrong) noteMiss(target.id);
+            state.spellWrong++;
+            if (state.spellWrong >= 2 && nextNeeded) setTimeout(() => { state.spellHintChar = nextNeeded; renderStage(); }, 500);
+            setTimeout(() => {
+              btn.classList.remove('animate-wiggle', 'bg-rose-50', 'border-rose-300');
+            }, 460);
+          }
+        });
+      });
+
+      if (state.spellTyped.length === 0 && !state.spellHintChar && !state.spellComplete) {
+        setTimeout(() => {
+          if (state.screen === 'level' && state.mode === 'spell' && state.spellQueue[state.spellIdx]?.id === target.id && state.spellTyped.length === 0) {
+            speakText(`Spell ${target.word}`);
+          }
+        }, 280);
+      }
+    }
+
+    // ---- MODE 3: FILL THE MISSING LETTER (C_T -> CA_ -> _AT) ----
+    function getFillBlankIndices(wordObj, roundNum, missingCount) {
+      const raw = wordObj.word.toUpperCase().split('');
+      const valid = [];
+      raw.forEach((ch, idx) => { if (ch !== ' ') valid.push(idx); });
+      const n = valid.length;
+      if (n <= 1) return valid;
+
+      // Pick key tricky/middle spot for Round 1 (e.g. second 'O' in Balloon, 'O' in Boat, middle vowel in 3-letter words)
+      let midPos = Math.floor(n / 2);
+      if (wordObj.id === 'balloon') midPos = 5;
+      else if (wordObj.id === 'boat') midPos = 1;
+      else if (wordObj.id === 'apple') midPos = 1;
+      else if (wordObj.id === 'tree') midPos = 2;
+      else if (wordObj.id === 'book') midPos = 2;
+      else if (wordObj.id === 'leaf') midPos = 1;
+      else if (wordObj.id === 'clock') midPos = 2;
+      else if (wordObj.id === 'icecream') midPos = 4;
+
+      const midIdx = valid[Math.min(midPos, n - 1)];
+      const endIdx = valid[n - 1];
+      const startIdx = valid[0];
+
+      // Easiest first: first sound, then last sound, then the tricky middle
+      if (missingCount === 2 && n >= 3) {
+        if (roundNum === 1) return [startIdx, endIdx].sort((a, b) => a - b);
+        if (roundNum === 2) return [startIdx, midIdx].sort((a, b) => a - b);
+        return [midIdx, endIdx].sort((a, b) => a - b);
+      }
+      if (roundNum === 1) return [startIdx];
+      if (roundNum === 2) return [endIdx];
+      return [midIdx];
+    }
+
+    function setupFillQueue(lvl) {
+      const queue = [];
+      const roundLabels = state.fillMissingCount === 2
+        ? ['Round 1 of 3 • First & Last', 'Round 2 of 3 • First & Middle', 'Round 3 of 3 • Middle & Last']
+        : ['Round 1 of 3 • First Letter', 'Round 2 of 3 • Last Letter', 'Round 3 of 3 • Middle Letter'];
+      [1, 2, 3].forEach(roundNum => {
+        lvl.words.forEach(wordObj => {
+          queue.push({
+            wordObj,
+            roundNum,
+            roundLabel: roundLabels[roundNum - 1],
+            blanks: getFillBlankIndices(wordObj, roundNum, state.fillMissingCount)
+          });
+        });
+      });
+      state.fillQueue = queue;
+      state.fillIdx = 0;
+      setupFillQuestion();
+    }
+
+    function setupFillQuestion() {
+      const item = state.fillQueue[state.fillIdx];
+      if (!item) return;
+      const raw = item.wordObj.word.toUpperCase().split('');
+      const neededChars = item.blanks.map(i => raw[i]);
+      const uniqueNeeded = Array.from(new Set(neededChars));
+      const poolSource = 'ABCDEFGHIKLMNOPRSTU'.split('').filter(ch => !uniqueNeeded.includes(ch));
+      const decoyCount = Math.max(2, 4 - neededChars.length);
+      const decoys = shuffle(poolSource).slice(0, decoyCount);
+      state.fillOptions = shuffle([...neededChars, ...decoys]).map((ch, idx) => ({
+        id: `fo_${idx}_${ch}`,
+        char: ch,
+        used: false
+      }));
+      state.fillFilled = {};
+      state.fillHintChar = null;
+      state.fillComplete = false;
+      state.fillWrong = 0;
+    }
+
+    function renderFill(container, lvl) {
+      if (state.fillIdx >= state.fillQueue.length) {
+        getLevelProgress(lvl.id).fill = true;
+        saveProgress();
+        updateHeader();
+        renderLevelTabs();
+        sfxFanfare();
+        launchConfetti(true);
+        container.innerHTML = `
+          <div class="text-center py-9 animate-pop">
+            <div class="text-6xl mb-3">✏️⭐🎉</div>
+            <h2 class="font-display font-bold text-3xl text-slate-800 mb-2">Fill-the-Letter Star!</h2>
+            <p class="text-slate-600 font-bold text-base mb-6">
+              You completed every missing-letter round in <strong>${lvl.title}</strong>!
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <button id="btnGoSpellFromFill" class="btn-3d px-6 py-3.5 rounded-2xl text-white font-display font-bold text-lg shadow-[0_4px_0_rgba(0,0,0,0.2)]" style="background:${lvl.color}">
+                Play Step 4: Spell It! 🧩
+              </button>
+              <button id="btnFillTryHarder" class="btn-3d px-5 py-3.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-display font-bold text-base">
+                ${state.fillMissingCount === 1 ? '🔥 Try 2 Missing Letters!' : '↺ Practice 1 Missing Again'}
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById('btnGoSpellFromFill').addEventListener('click', () => openLevel(lvl.id, 'spell'));
+        document.getElementById('btnFillTryHarder').addEventListener('click', () => {
+          state.fillMissingCount = state.fillMissingCount === 1 ? 2 : 1;
+          setupFillQueue(lvl);
+          renderStage();
+        });
+        return;
+      }
+
+      const item = state.fillQueue[state.fillIdx];
+      const w = item.wordObj;
+      const rawChars = w.word.toUpperCase().split('');
+      const nextBlankIdx = item.blanks.find(idx => !state.fillFilled[idx]);
+      const nextNeededChar = nextBlankIdx !== undefined ? rawChars[nextBlankIdx] : null;
+
+      const slotsHtml = rawChars.map((ch, idx) => {
+        if (ch === ' ') return `<span class="inline-block w-4 sm:w-6"></span>`;
+        const isBlank = item.blanks.includes(idx);
+        const filled = state.fillFilled[idx];
+        const isActive = isBlank && idx === nextBlankIdx;
+        if (!isBlank) {
+          return `
+            <div class="w-11 h-12 sm:w-14 sm:h-16 rounded-2xl bg-white border-2 border-slate-200 flex items-center justify-center font-display font-bold text-2xl sm:text-4xl text-slate-800 shadow-sm">
+              ${ch}
+            </div>
+          `;
+        }
+        return `
+          <div class="w-11 h-12 sm:w-14 sm:h-16 rounded-2xl border-4 flex items-center justify-center font-display font-bold text-2xl sm:text-4xl transition-all
+            ${filled ? 'bg-emerald-100 border-emerald-400 text-emerald-900 scale-105' : isActive ? 'bg-amber-100 border-amber-500 text-amber-600 animate-pulse' : 'bg-amber-50 border-dashed border-amber-300 text-amber-400'}">
+            ${filled ? filled : '_'}
+          </div>
+        `;
+      }).join('');
+
+      let hintHighlighted = false;
+      const optionsHtml = state.fillOptions.map(opt => {
+        const showHint = !opt.used && state.fillHintChar && opt.char === state.fillHintChar && opt.char === nextNeededChar && !hintHighlighted;
+        if (showHint) hintHighlighted = true;
+        return `
+          <button data-foid="${opt.id}" class="fill-opt-btn letter-tile w-14 h-14 sm:w-16 sm:h-16 rounded-2xl font-display font-bold text-2xl sm:text-3xl border-2 shadow-[0_4px_0_rgba(15,23,42,0.14)]
+            ${opt.used ? 'opacity-20 pointer-events-none bg-slate-100 border-slate-200 text-slate-400' : 'bg-white hover:bg-amber-50 border-amber-300 text-slate-800'}
+            ${showHint ? 'animate-hint' : ''}">
+            ${opt.char}
+          </button>
+        `;
+      }).join('');
+
+      const progressPct = Math.round((state.fillIdx / state.fillQueue.length) * 100);
+      const patternPreview = rawChars.map((ch, idx) => {
+        if (ch === ' ') return ' ';
+        return item.blanks.includes(idx) ? '_' : ch;
+      }).join('');
+
+      container.innerHTML = `
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white" style="background:${lvl.color}">
+                ${item.roundLabel}
+              </span>
+              <span class="text-xs font-bold text-slate-500">${state.fillIdx + 1}/${state.fillQueue.length}</span>
+            </div>
+            <div class="inline-flex rounded-full bg-slate-100 p-1 border border-slate-200 text-xs font-extrabold">
+              <button id="btnFillEasy1" class="px-2.5 py-1 rounded-full transition ${state.fillMissingCount === 1 ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}">1 Missing</button>
+              <button id="btnFillStep2" class="px-2.5 py-1 rounded-full transition ${state.fillMissingCount === 2 ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}">2 Missing</button>
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden mb-5">
+            <div class="h-full rounded-full transition-all duration-300" style="width:${progressPct}%;background:${lvl.color}"></div>
+          </div>
+
+          <div class="flex flex-col items-center text-center">
+            <button id="btnFillPic" class="pic-svg w-32 h-32 sm:w-36 sm:h-36 p-3 rounded-3xl bg-amber-50 border-4 border-amber-200 shadow-md mb-3 hover:scale-105 transition" title="Tap to hear word">
+              ${SVGS[w.id]}
+            </button>
+
+            <div class="flex flex-wrap justify-center gap-2 mb-4">
+              <button id="btnFillHear" class="btn-3d px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-sm shadow-[0_3px_0_#0369a1]">
+                🔊 Hear Word
+              </button>
+              <button id="btnFillHint" class="btn-3d px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-display font-bold text-sm shadow-[0_3px_0_#b45309]">
+                💡 Hint
+              </button>
+            </div>
+
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+              Fill in the blank (${patternPreview})
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-5">
+              ${slotsHtml}
+            </div>
+
+            <div id="fillFeedback" class="font-display font-bold text-base sm:text-lg h-7 mb-2 text-slate-600">
+              ${state.fillComplete ? `🎉 Yes! ${w.word}!` : 'Tap the missing letter!'}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 max-w-md mx-auto">
+              ${optionsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btnFillEasy1').addEventListener('click', () => {
+        if (state.fillMissingCount === 1) return;
+        sfxPop();
+        state.fillMissingCount = 1;
+        setupFillQueue(lvl);
+        renderStage();
+      });
+      document.getElementById('btnFillStep2').addEventListener('click', () => {
+        if (state.fillMissingCount === 2) return;
+        sfxPop();
+        state.fillMissingCount = 2;
+        setupFillQueue(lvl);
+        renderStage();
+      });
+      document.getElementById('btnFillPic').addEventListener('click', () => {
+        sfxPop();
+        speakText(w.word);
+      });
+      document.getElementById('btnFillHear').addEventListener('click', () => {
+        sfxPop();
+        speakText(`Fill the missing letter for ${w.word}`);
+      });
+      document.getElementById('btnFillHint').addEventListener('click', () => {
+        if (state.fillComplete || !nextNeededChar) return;
+        state.fillHintChar = nextNeededChar;
+        sfxPop();
+        speakText(`Try letter ${nextNeededChar.toLowerCase()}`);
+        renderStage();
+      });
+
+      document.querySelectorAll('.fill-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.fillComplete || nextBlankIdx === undefined) return;
+          const opt = state.fillOptions.find(o => o.id === btn.dataset.foid);
+          if (!opt || opt.used) return;
+          const fb = document.getElementById('fillFeedback');
+
+          const slot = item.blanks.find(i => !state.fillFilled[i] && rawChars[i] === opt.char);
+          if (slot !== undefined) {
+            opt.used = true;
+            state.fillFilled[slot] = opt.char;
+            state.fillHintChar = null;
+            sfxPop();
+            speakText(opt.char.toLowerCase());
+
+            const allDone = item.blanks.every(idx => Boolean(state.fillFilled[idx]));
+            if (allDone) {
+              state.fillComplete = true;
+              renderStage();
+              sfxCorrect();
+              launchConfetti(false);
+              setTimeout(() => speakText(`Yes! ${w.word}!`), 200);
+              setTimeout(() => {
+                state.fillIdx++;
+                setupFillQuestion();
+                renderStage();
+              }, 1250);
+            } else {
+              renderStage();
+            }
+          } else {
+            btn.classList.add('animate-wiggle', 'bg-rose-50', 'border-rose-300');
+            fb.textContent = 'Oops! Try another letter 😊';
+            fb.className = 'font-display font-bold text-base sm:text-lg h-7 mb-2 text-rose-500';
+            sfxWrong();
+            if (!state.fillWrong) noteMiss(w.id);
+            state.fillWrong++;
+            if (state.fillWrong >= 2 && nextNeededChar) setTimeout(() => { state.fillHintChar = nextNeededChar; renderStage(); }, 500);
+            setTimeout(() => btn.classList.remove('animate-wiggle', 'bg-rose-50', 'border-rose-300'), 460);
+          }
+        });
+      });
+
+      if (Object.keys(state.fillFilled).length === 0 && !state.fillHintChar && !state.fillComplete) {
+        setTimeout(() => {
+          if (state.screen === 'level' && state.mode === 'fill' && state.fillQueue[state.fillIdx] === item && Object.keys(state.fillFilled).length === 0) {
+            speakText(`${w.word}. Which letter is missing?`);
+          }
+        }, 250);
+      }
+    }
+
+    function renderStage() {
+      const container = document.getElementById('stageContainer');
+      const lvl = getCurrentLevel();
+      renderLevelTabs();
+      if (state.mode === 'learn') renderLearn(container, lvl);
+      else if (state.mode === 'pick') renderPick(container, lvl);
+      else if (state.mode === 'fill') renderFill(container, lvl);
+      else if (state.mode === 'spell') renderSpell(container, lvl);
+    }
+
+    // ---- MIXED 24-WORD QUIZ ----
+    function startMixedQuiz(list) {
+      clearSpellTimer();
+      state.screen = 'mixed';
+      state.mixedPool = Array.isArray(list) ? list : ALL_WORDS;
+      state.mixedQueue = shuffle(state.mixedPool);
+      state.mixedIdx = 0;
+      state.mixedScore = 0;
+      setupMixedQuestion();
+      document.getElementById('viewHome').classList.add('hidden');
+      document.getElementById('viewLevel').classList.add('hidden');
+      document.getElementById('viewMixed').classList.remove('hidden');
+      renderMixed();
+    }
+
+    function setupMixedQuestion() {
+      const target = state.mixedQueue[state.mixedIdx];
+      if (!target) return;
+      const others = shuffle(ALL_WORDS.filter(x => x.id !== target.id)).slice(0, 2);
+      state.mixedChoices = shuffle([target, ...others]);
+      state.mixedAnswered = false;
+    }
+
+    function renderMixed() {
+      const container = document.getElementById('mixedContainer');
+      if (state.mixedIdx >= state.mixedQueue.length) {
+        sfxFanfare();
+        launchConfetti(true);
+        container.innerHTML = `
+          <div class="text-center py-10 animate-pop">
+            <div class="text-6xl mb-3">🏆🌟🎉</div>
+            <h2 class="font-display font-bold text-3xl text-slate-800 mb-2">Great Job!</h2>
+            <p class="text-slate-600 font-bold text-lg mb-6">
+              You got <span class="text-sky-600 font-extrabold">${state.mixedScore} out of ${state.mixedQueue.length}</span> right on the first try!
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <button id="btnMixedAgain" class="btn-3d px-6 py-3.5 rounded-2xl bg-sky-500 text-white font-display font-bold text-lg shadow-[0_4px_0_#0369a1]">
+                🔄 Play Again
+              </button>
+              <button id="btnMixedHome" class="btn-3d px-6 py-3.5 rounded-2xl bg-slate-100 text-slate-700 font-display font-bold text-lg">
+                All Levels
+              </button>
+            </div>
+          </div>
+        `;
+        document.getElementById('btnMixedAgain').addEventListener('click', () => startMixedQuiz(state.mixedPool));
+        document.getElementById('btnMixedHome').addEventListener('click', () => {
+          state.screen = 'home';
+          renderHome();
+        });
+        return;
+      }
+
+      const target = state.mixedQueue[state.mixedIdx];
+      let firstTry = true;
+      let wrongs = 0;
+      container.innerHTML = `
+        <div class="animate-pop">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-500">Word ${state.mixedIdx + 1} of ${state.mixedQueue.length}</span>
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-display font-bold text-xs sm:text-sm">Score: ${state.mixedScore}</span>
+          </div>
+
+          <div class="text-center mb-6">
+            <button id="btnMixedHear" class="btn-3d inline-flex items-center gap-2 px-5 py-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-base shadow-[0_4px_0_#0369a1] mb-3">
+              <span>🔊</span> Hear Word
+            </button>
+            <div class="font-display font-bold text-4xl sm:text-5xl text-slate-800">${target.word}</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-2xl mx-auto mb-4">
+            ${state.mixedChoices.map(choice => `
+              <button data-id="${choice.id}" class="mixed-card btn-3d rounded-3xl p-3 sm:p-5 bg-white border-4 border-slate-200 hover:border-sky-300 shadow-md flex items-center justify-center">
+                <div class="pic-svg w-24 h-24 sm:w-32 sm:h-32">${SVGS[choice.id]}</div>
+              </button>
+            `).join('')}
+          </div>
+          <div id="mixedFeedback" class="text-center font-display font-bold text-lg h-8"></div>
+        </div>
+      `;
+
+      document.getElementById('btnMixedHear').addEventListener('click', () => {
+        sfxPop();
+        speakText(`Find ${target.word}!`);
+      });
+
+      document.querySelectorAll('.mixed-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.mixedAnswered) return;
+          const fb = document.getElementById('mixedFeedback');
+          if (btn.dataset.id === target.id) {
+            state.mixedAnswered = true;
+            if (firstTry) { state.mixedScore++; noteHit(target.id); }
+            btn.classList.add('border-emerald-400', 'bg-emerald-50');
+            fb.textContent = `🎉 Yes! ${target.word}!`;
+            fb.className = 'text-center font-display font-bold text-lg h-8 text-emerald-600';
+            sfxCorrect();
+            speakText(target.word);
+            setTimeout(() => {
+              state.mixedIdx++;
+              setupMixedQuestion();
+              renderMixed();
+            }, 950);
+          } else {
+            if (firstTry) noteMiss(target.id);
+            firstTry = false;
+            wrongs++;
+            btn.classList.add('animate-wiggle', 'border-rose-300', 'bg-rose-50', 'opacity-30', 'pointer-events-none');
+            fb.textContent = 'Try again! 😊';
+            fb.className = 'text-center font-display font-bold text-lg h-8 text-rose-500';
+            sfxWrong();
+            if (wrongs >= 2) {
+              const right = container.querySelector(`.mixed-card[data-id="${target.id}"]`);
+              if (right) right.classList.add('animate-hint');
+              speakText(`Look! This one is ${target.word}.`);
+            } else {
+              speakText(`Try again! Find ${target.word}.`);
+            }
+          }
+        });
+      });
+
+      setTimeout(() => {
+        if (state.screen === 'mixed' && state.mixedQueue[state.mixedIdx]?.id === target.id) {
+          speakText(target.word);
+        }
+      }, 260);
+    }
+
+    // ---- Global Wiring ----
+    document.getElementById('btnHomeLogo').addEventListener('click', () => {
+      clearSpellTimer();
+      state.screen = 'home';
+      renderHome();
+    });
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      clearSpellTimer();
+      state.screen = 'home';
+      renderHome();
+    });
+    document.getElementById('btnMixedBack').addEventListener('click', () => {
+      clearSpellTimer();
+      state.screen = 'home';
+      renderHome();
+    });
+    document.getElementById('btnMixedQuiz').addEventListener('click', startMixedQuiz);
+
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfxPop();
+        openLevel(state.levelId, btn.dataset.mode);
+      });
+    });
+
+    document.getElementById('btnMuteToggle').addEventListener('click', () => {
+      state.muted = !state.muted;
+      if (state.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      saveProgress();
+      updateHeader();
+      showToast(state.muted ? '🔇 Sound turned off' : '🔊 Sound turned on');
+    });
+
+    document.getElementById('btnTestVoiceHome').addEventListener('click', () => {
+      sfxPop();
+      speakText('Namaste! Welcome to Word Magic. Let us learn Apple, Ball, and Cat together!');
+    });
+
+    document.getElementById('btnParentGuide').addEventListener('click', () => {
+      updateVoiceUI();
+      document.getElementById('parentModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseParentModal').addEventListener('click', () => {
+      document.getElementById('parentModal').classList.add('hidden');
+    });
+    document.getElementById('parentModal').addEventListener('click', e => {
+      if (e.target.id === 'parentModal') document.getElementById('parentModal').classList.add('hidden');
+    });
+
+    document.getElementById('voiceSelect').addEventListener('change', e => {
+      state.selectedVoiceURI = e.target.value;
+      saveProgress();
+      updateVoiceUI();
+      speakText('Hello! I am ready to read your words.');
+    });
+    document.getElementById('speechRate').addEventListener('input', e => {
+      state.speechRate = parseFloat(e.target.value);
+      saveProgress();
+      updateHeader();
+    });
+    document.getElementById('btnPreviewVoiceModal').addEventListener('click', () => {
+      speakText('Hello little superstar! Let us spell C, A, T. Cat!');
+    });
+
+    document.getElementById('btnResetProgress').addEventListener('click', () => {
+      state.progress = {};
+      state.missed = {};
+      saveProgress();
+      updateHeader();
+      renderHome();
+      showToast('Stars reset! Ready for a fresh start.');
+    });
+
+    // Init
+    updateHeader();
+    renderHome();
+  </script>
+</body>
+</html>
